@@ -155,6 +155,9 @@ export function classifyState(s) {
   if (s.confusion >= R.CONFUSION_MIN) return 'confused';
   if ((s.focus <= R.BORED_FOCUS_MAX && s.arousal <= R.BORED_AROUSAL_MAX) ||
       s.yawnsRecent >= DROWSY.YAWN_COUNT_FATIGUE) return 'bored';
+  // [D7-9] 위 규칙에 안 걸려도 V–A 지도에서 부정 쪽 사분면에 있으면 지도와 같은 뜻의 상태로
+  if (s.valence <= R.QUAD_V_NEG && s.arousal <= R.QUAD_A_LOW) return 'sad';        // 우울·지루함 칸
+  if (s.valence <= R.QUAD_V_NEG && s.arousal >= R.QUAD_A_HIGH) return 'stressed';  // 긴장·스트레스 칸
   if (s.valence >= R.CONFIDENT_VALENCE_MIN && s.stress <= R.CONFIDENT_STRESS_MAX) return 'confident';
   if (s.focus >= R.FLOW_FOCUS_MIN && s.arousal >= R.FLOW_AROUSAL_MIN &&
       s.arousal <= R.FLOW_AROUSAL_MAX && s.stress <= R.FLOW_STRESS_MAX) return 'flow';

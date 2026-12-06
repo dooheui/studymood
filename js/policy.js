@@ -14,7 +14,7 @@ import { QUIZ, LEVELS, CHAT } from './config.js';
 /** 학습 상태(emotion.js) → 퀴즈 판단용 정서 범주 */
 export const AFFECT_GROUPS = {
   calm:       { label: '편안·자신감', states: ['flow', 'confident', 'neutral'] },
-  sad:        { label: '슬픔',        states: ['sad'] },          // [D7-8]
+  sad:        { label: '슬픔·우울',   states: ['sad'] },          // [D7-8]
   confused:   { label: '혼란',        states: ['confused'] },
   frustrated: { label: '스트레스·불안', states: ['stressed'] },
   lowArousal: { label: '지루함·졸림',  states: ['bored', 'drowsy'] },

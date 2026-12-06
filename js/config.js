@@ -288,6 +288,9 @@ export const STATE_RULES = {
   CONFIDENT_VALENCE_MIN: 0.25, CONFIDENT_STRESS_MAX: 30,
   // [D7-8] 슬픔: 입꼬리가 기준선보다 조금이라도 내려가면(Δ mouthFrown ≥ SAD_FROWN_MIN), 웃는 중이 아닐 때
   SAD_FROWN_MIN: 0.05, SAD_SMILE_MAX: 0.1,
+  // [D7-9] V–A 사분면과 상태 텍스트를 맞춘다 (지도는 '우울·지루함'인데 글자는 '보통'으로 나오던 문제)
+  //   V ≤ QUAD_V_NEG 이고 A ≤ QUAD_A_LOW  → 슬픔(우울)   / V ≤ QUAD_V_NEG 이고 A ≥ QUAD_A_HIGH → 스트레스·불안
+  QUAD_V_NEG: -0.1, QUAD_A_LOW: -0.15, QUAD_A_HIGH: 0.2,
   FLOW_FOCUS_MIN: 65, FLOW_AROUSAL_MIN: -0.2, FLOW_AROUSAL_MAX: 0.5, FLOW_STRESS_MAX: 40,
 };
 
@@ -296,7 +299,7 @@ export const STATES = {
   flow:       { label: '몰입',          emoji: '🎯', color: '#2f9e6b', desc: '집중이 잘 되고 있어요' },
   confident:  { label: '자신감',        emoji: '😊', color: '#3b82c4', desc: '편안하고 긍정적인 상태' },
   stressed:   { label: '스트레스·불안', emoji: '😣', color: '#d9534f', desc: '긴장·답답함이나 불안 행동이 보여요' },
-  sad:        { label: '슬픔',          emoji: '😢', color: '#5b7db8', desc: '입꼬리가 내려가 있어요' },
+  sad:        { label: '슬픔·우울',     emoji: '😢', color: '#5b7db8', desc: '입꼬리가 내려가거나 기운이 가라앉아 보여요' },
   confused:   { label: '혼란',          emoji: '🤔', color: '#e08a1e', desc: '헷갈리는 표정이에요' },
   bored:      { label: '지루함·피로',   emoji: '🥱', color: '#8a7f72', desc: '각성과 집중이 떨어졌어요' },
   drowsy:     { label: '졸림',          emoji: '😴', color: '#7d6bb3', desc: '눈 감김이 잦아요' },
