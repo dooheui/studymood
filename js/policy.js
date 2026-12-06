@@ -14,6 +14,7 @@ import { QUIZ, LEVELS, CHAT } from './config.js';
 /** 학습 상태(emotion.js) → 퀴즈 판단용 정서 범주 */
 export const AFFECT_GROUPS = {
   calm:       { label: '편안·자신감', states: ['flow', 'confident', 'neutral'] },
+  sad:        { label: '슬픔',        states: ['sad'] },          // [D7-8]
   confused:   { label: '혼란',        states: ['confused'] },
   frustrated: { label: '스트레스·불안', states: ['stressed'] },
   lowArousal: { label: '지루함·졸림',  states: ['bored', 'drowsy'] },
@@ -30,6 +31,7 @@ export const AFFECT_GROUPS = {
 export const RULES = {
   correct: {
     calm:       { level: 'up',   explain: 'short', msg: '정확해요! 여유 있어 보여서 한 단계 어려운 문제로 갈게요.' },
+    sad:        { level: 'same', explain: 'short', msg: '맞혔어요! 표정이 조금 가라앉아 보였는데, 이렇게 해내고 있어요. 지금 속도로 천천히 가요.' },
     confused:   { level: 'same', explain: 'short', tag: '불일치①', msg: '맞혔어요. 그런데 표정이 조금 헷갈려 보였어요. 핵심만 짧게 다시 짚고, 같은 난이도로 한 번 더 확인해요.' },
     frustrated: { level: 'same', explain: 'short', tag: '불일치①', msg: '맞혔어요! 다만 긴장돼 보였어요. 확신이 없었다면 아래 한 줄 정리를 보고 가요.' },
     lowArousal: { level: 'up',   explain: 'short', msg: '정답이에요. 조금 심심해 보여서 도전적인 문제를 내 볼게요.' },
@@ -37,6 +39,7 @@ export const RULES = {
   },
   wrong: {
     calm:       { level: 'same', explain: 'full', hintRetry: true, msg: '아쉬워요. 편안해 보였으니 실수였을 수 있어요. 힌트를 보고 한 번 더 풀어 볼래요?' },
+    sad:        { level: 'down', explain: 'full', msg: '괜찮아요, 틀려도 괜찮아요. 기운이 없어 보여서 조금 쉬운 문제로 천천히 다시 가 볼게요.' },
     confused:   { level: 'same', explain: 'full', msg: '헷갈리는 부분이었네요. 해설을 천천히 읽어 보고 같은 난이도로 다시 해 봐요.' },
     frustrated: { level: 'down', explain: 'full', msg: '괜찮아요, 어려운 문제였어요. 조금 쉬운 문제로 감을 다시 잡아 봐요.' },
     lowArousal: { level: 'same', explain: 'full', msg: '집중이 조금 떨어진 것 같아요. 해설을 보고, 필요하면 잠깐 기지개를 켜고 와요.' },
@@ -63,7 +66,7 @@ export function summarizeAffect(samples) {
   for (const s of valid) count[groupOf(s.state)] = (count[groupOf(s.state)] ?? 0) + 1;
   const share = Object.fromEntries(Object.entries(count).map(([k, v]) => [k, v / valid.length]));
   let group = Object.entries(count).sort((a, b) => b[1] - a[1])[0][0];
-  for (const g of ['frustrated', 'confused']) if ((share[g] ?? 0) >= 0.3) { group = g; break; }
+  for (const g of ['frustrated', 'sad', 'confused']) if ((share[g] ?? 0) >= 0.3) { group = g; break; }
   const avg = (k) => valid.reduce((a, s) => a + s[k], 0) / valid.length;
   const stateCount = {};
   for (const s of valid) stateCount[s.state] = (stateCount[s.state] ?? 0) + 1;
@@ -88,7 +91,7 @@ export function restButtonAllowed(decision) {
 export function toneStateFor(affect) {
   const g = AFFECT_GROUPS[affect.group];
   if (g?.states.includes(affect.state)) return affect.state;
-  return { frustrated: 'stressed', confused: 'confused', lowArousal: 'bored', calm: 'neutral' }[affect.group] ?? 'neutral';
+  return { frustrated: 'stressed', sad: 'sad', confused: 'confused', lowArousal: 'bored', calm: 'neutral' }[affect.group] ?? 'neutral';
 }
 
 const ORDER = Object.keys(LEVELS);   // ['easy', 'normal', 'hard']
@@ -173,7 +176,7 @@ export const TONES = {
 
 export function pickTone({ state, incongruence, textValence, accuracy }) {
   if (incongruence?.isIncongruent && incongruence.type === 'A') return 'comfort';
-  if (state === 'stressed' || (textValence != null && textValence <= -0.4)) return 'comfort';
+  if (state === 'stressed' || state === 'sad' || (textValence != null && textValence <= -0.4)) return 'comfort';   // [D7-8] 슬픔도 위로형
   if (state === 'drowsy' || state === 'bored') return 'energize';
   if (state === 'confused') return 'coach';
   if ((state === 'flow' || state === 'confident') && (accuracy == null || accuracy >= 0.7)) return 'challenge';

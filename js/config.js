@@ -286,6 +286,8 @@ export const STATE_RULES = {
   CONFUSION_MIN: 50,
   BORED_FOCUS_MAX: 45, BORED_AROUSAL_MAX: -0.15,
   CONFIDENT_VALENCE_MIN: 0.25, CONFIDENT_STRESS_MAX: 30,
+  // [D7-8] 슬픔: 입꼬리가 기준선보다 조금이라도 내려가면(Δ mouthFrown ≥ SAD_FROWN_MIN), 웃는 중이 아닐 때
+  SAD_FROWN_MIN: 0.05, SAD_SMILE_MAX: 0.1,
   FLOW_FOCUS_MIN: 65, FLOW_AROUSAL_MIN: -0.2, FLOW_AROUSAL_MAX: 0.5, FLOW_STRESS_MAX: 40,
 };
 
@@ -294,6 +296,7 @@ export const STATES = {
   flow:       { label: '몰입',          emoji: '🎯', color: '#2f9e6b', desc: '집중이 잘 되고 있어요' },
   confident:  { label: '자신감',        emoji: '😊', color: '#3b82c4', desc: '편안하고 긍정적인 상태' },
   stressed:   { label: '스트레스·불안', emoji: '😣', color: '#d9534f', desc: '긴장·답답함이나 불안 행동이 보여요' },
+  sad:        { label: '슬픔',          emoji: '😢', color: '#5b7db8', desc: '입꼬리가 내려가 있어요' },
   confused:   { label: '혼란',          emoji: '🤔', color: '#e08a1e', desc: '헷갈리는 표정이에요' },
   bored:      { label: '지루함·피로',   emoji: '🥱', color: '#8a7f72', desc: '각성과 집중이 떨어졌어요' },
   drowsy:     { label: '졸림',          emoji: '😴', color: '#7d6bb3', desc: '눈 감김이 잦아요' },
@@ -356,7 +359,7 @@ export const CHAT = {
     TEXT_POS_MIN: 0.3,
     FACE_NEG_VALENCE_MAX: -0.1,
     FACE_STRESS_MIN: 50,
-    FACE_STATES: ['stressed', 'drowsy', 'bored'],
+    FACE_STATES: ['stressed', 'sad', 'drowsy', 'bored'],
     MASKED_SMILE_SHARE: 0.5,   // 최근 3초 중 "입만 웃는 미소" 비율이 이 이상이면 보조 단서
     // 유형 B: 글은 부정("망했다")인데 표정은 밝음 (자조적 농담 또는 감추기)
     TEXT_NEG_MAX: -0.3,

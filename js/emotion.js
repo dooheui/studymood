@@ -150,6 +150,8 @@ export function classifyState(s) {
   // 손으로 입·얼굴을 만지는 행동이 이어짐 → 스트레스·불안 (D5-3, 보조 신호지만 입이 가려지면 표정만으로는 못 잡는다)
   if (HANDS.STATE_MOUTH && s.selfTouch === 'mouth' && s.selfTouchSec >= HANDS.SUSTAIN_SEC) return 'stressed';
   if (s.stress >= R.STRESS_MIN && s.valence <= R.STRESS_VALENCE_MAX) return 'stressed';
+  // [D7-8] 슬픔: 입꼬리가 조금이라도 내려감 (FACS AU15). 스트레스(긴장)보다는 뒤, 혼란보다는 앞
+  if ((s.frownD ?? 0) >= R.SAD_FROWN_MIN && (s.smileD ?? 0) < R.SAD_SMILE_MAX) return 'sad';
   if (s.confusion >= R.CONFUSION_MIN) return 'confused';
   if ((s.focus <= R.BORED_FOCUS_MAX && s.arousal <= R.BORED_AROUSAL_MAX) ||
       s.yawnsRecent >= DROWSY.YAWN_COUNT_FATIGUE) return 'bored';
@@ -580,7 +582,7 @@ export class EmotionEngine extends EventTarget {
     const va = this.touchVA(valence, arousal, touch);   // [D7-3] 깨끗한 값은 lastClean에, 화면·기록에는 반영한 값
     this.pushFrame({
       t, face: true, valence: va.valence, arousal: va.arousal, stress, confusion, attention, closed,
-      closedSec, smileD: d.mouthSmile, eyeAreaD: (d.eyeSquint + d.cheekSquint) / 2, pose,
+      closedSec, smileD: d.mouthSmile, frownD: d.mouthFrown, eyeAreaD: (d.eyeSquint + d.cheekSquint) / 2, pose,
       touchZone: touch.zone, touchSec: touch.sec, occluded: false,
     });
     this.recording?.frames.push({ face: true, t, d, valence, arousal, stress, confusion, closed, squinting, attention,
@@ -622,7 +624,7 @@ export class EmotionEngine extends EventTarget {
     const va = this.touchVA(c.valence, c.arousal, touch);   // [D7-3]
     this.pushFrame({
       t, face: true, valence: va.valence, arousal: va.arousal, stress, confusion: c.confusion,
-      attention: c.attention, closed: false, closedSec: 0, smileD: 0, eyeAreaD: 0, pose: null,
+      attention: c.attention, closed: false, closedSec: 0, smileD: 0, frownD: 0, eyeAreaD: 0, pose: null,
       touchZone: touch.zone, touchSec: touch.sec, occluded: true,
     });
     this.recording?.frames.push({ face: true, d: null, valence: c.valence, arousal: c.arousal, stress, confusion: c.confusion,
@@ -684,6 +686,8 @@ export class EmotionEngine extends EventTarget {
       eyesClosedSec: last?.closedSec ?? 0,
       yawnsRecent: this.yawnTimes.length,
       duchenne: smileD >= DUCHENNE.SMILE_MIN ? eyeAreaD >= DUCHENNE.EYE_MIN : null,
+      smileD: faceWin.length ? smileD : 0,
+      frownD: faceWin.length ? avg('frownD') : 0,   // [D7-8] 입꼬리 내려감 Δ (슬픔)
       selfTouch: last?.face ? last.touchZone ?? null : null,   // 'mouth' | 'chin' | null
       selfTouchSec: last?.face ? last.touchSec ?? 0 : 0,
       occluded: !!last?.occluded,                               // 입이 손에 가려져 표정 값을 유지 중
