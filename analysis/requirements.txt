@@ -1,0 +1,5 @@
+# Lecture material preprocessing (analysis/preprocess.py)
+# NOTE: keep this file ASCII-only. pip on Korean Windows reads it as cp949.
+pymupdf>=1.24        # PDF text extraction + page rendering for OCR (no Poppler needed)
+pytesseract>=0.3.10  # optional: calls Tesseract OCR (install Tesseract separately)
+pillow>=10.0         # optional: image handling for OCR
