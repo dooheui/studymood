@@ -621,3 +621,12 @@ body.hide-scores .report .prompt-peek { display: block; }   /* 리포트에서�
   .col-sense { grid-template-areas: "cam va" "state va" "emo sum" "note note"; }
   #summary-card { grid-area: sum; }
 }
+
+/* ═════════════ Phase 11: 왼쪽 두 열을 따로 쌓기 (D11-1) ═════════════
+   격자 칸 높이를 맞추느라 정서 지도 아래에 빈칸이 생기던 문제 → 두 열을 각각 위에서부터 쌓는다 */
+.sense-a, .sense-b { display: contents; }          /* 좁은 화면: 기존처럼 한 줄로 이어짐 */
+@media (min-width: 1400px) {
+  .col-sense { grid-template-columns: 1fr 1fr; grid-template-areas: none; align-items: start; }
+  .sense-a, .sense-b { display: grid; gap: 12px; align-content: start; min-width: 0; }
+  #cam-card, #state-card, #emo6-card, #va-card, #summary-card, .col-sense .hidden-scores-note { grid-area: auto; }
+}

@@ -13,7 +13,7 @@ import { APP_NAME, APP_TAGLINE, STATES, EMOTIONS6, SMOOTHING, CALIBRATION, LEVEL
 import { EmotionEngine } from './emotion.js';
 import { Overlay } from './overlay.js';
 import { VAMap, MetricBars, EmotionPanel, LiveTimeline } from './charts.js';
-import { computeEmotions, EmotionTracker, quadrantText } from './emotion6.js';
+import { quadrantText } from './emotion6.js';
 import { ToolsView } from './tools.js';
 import { SessionSummary } from './summary.js';
 import { $, $$, showScreen, toast, initHideScores } from './ui.js';
@@ -49,7 +49,7 @@ let bars = null;
 let emoPanel = null;                       // [D8-1] 6종 감정 패널
 let liveTl = null;                         // [D9-2] 시계열 감정 변화 추적
 let liveTlAt = 0;
-const emoTracker = new EmotionTracker();   // 우세 감정 글자 깜빡임 방지
+let lastTop = 'calm';                      // 얼굴이 안 보일 때는 마지막 감정 유지
 
 // ── Phase 2: API 키 · 자료 · 퀴즈 ─────────────────────────
 mountKeyPanel($('#api-key-slot'));
@@ -355,8 +355,9 @@ engine.addEventListener('frame', (e) => overlay?.render(e.detail.landmarks, e.de
 engine.addEventListener('sample', (e) => {
   const s = e.detail.snapshot;
   // [D8-1] 6종 감정: V–A 사분면 → 감정 가족 → AU 근거 → softmax. 글자는 지도를 따른다
-  const emo = s.faceVisible || s.debug ? computeEmotions(s) : null;
-  const top = emo ? emoTracker.update(emo) : emoTracker.top;
+  const emo = s.emo6r;                         // [D11-2] 엔진이 계산한 6종 감정
+  const top = s.emo6 ?? lastTop;
+  lastTop = top;
   s.emoColor = EMOTIONS6[top].color;
   bars?.update(s);
   vaMap?.update(engine.getTrail(), s);

@@ -107,7 +107,8 @@ export class Coach extends EventTarget {
     // 뽀모도로: 카메라가 켜져 있고 탭을 보고 있는 시간만 센다 (다른 탭에서는 sample이 오지 않음)
     if (s.cameraOn || s.debug) this.studySec += dt * this.speed;
 
-    this.follow('stress', s.state === 'stressed', now);
+    const stressy = s.state === 'stressed' || s.emo6 === 'anger' || s.emo6 === 'anxiety';   // [D11-2] 화면 감정과 같게
+    this.follow('stress', stressy, now);
     this.follow('drowsy', s.state === 'drowsy', now);
     const awayNow = s.state === 'away';
     const wasLongAway = this.track.away.long;
@@ -156,7 +157,7 @@ export class Coach extends EventTarget {
   }
 
   stillRelevant(rule, s) {
-    if (rule === 'stress') return s.state === 'stressed' || s.stress >= 50;
+    if (rule === 'stress') return s.state === 'stressed' || s.emo6 === 'anger' || s.emo6 === 'anxiety' || s.stress >= 50;
     if (rule === 'drowsy') return s.state === 'drowsy' || s.state === 'bored';
     return true;   // welcome, pomodoro
   }

@@ -61,9 +61,18 @@ export function summarizeAffect(samples) {
   if (valid.length < QUIZ.MIN_SAMPLES_FOR_EMOTION) {
     return { group: 'unknown', share: {}, n: valid.length, mean: null };
   }
-  const groupOf = (state) => Object.entries(AFFECT_GROUPS).find(([, g]) => g.states.includes(state))?.[0] ?? 'calm';
+  const byState = (state) => Object.entries(AFFECT_GROUPS).find(([, g]) => g.states.includes(state))?.[0] ?? 'calm';
+  // [D11-2] 화면의 6종 감정이 분노/스트레스·불안/긴장이면 학습 상태가 '보통'이어도 스트레스·불안 범주로 센다
+  //         (화면에는 불안인데 휴식 권장이 안 나오던 문제). 슬픔/우울도 같은 방식.
+  const groupOf = (s) => {
+    const g = byState(s.state);
+    if (g === 'frustrated' || g === 'unknown') return g;
+    if (s.emo6 === 'anger' || s.emo6 === 'anxiety') return 'frustrated';
+    if (s.emo6 === 'sad' && g !== 'lowArousal') return 'sad';
+    return g;
+  };
   const count = {};
-  for (const s of valid) count[groupOf(s.state)] = (count[groupOf(s.state)] ?? 0) + 1;
+  for (const s of valid) count[groupOf(s)] = (count[groupOf(s)] ?? 0) + 1;
   const share = Object.fromEntries(Object.entries(count).map(([k, v]) => [k, v / valid.length]));
   let group = Object.entries(count).sort((a, b) => b[1] - a[1])[0][0];
   for (const g of ['frustrated', 'sad', 'confused']) if ((share[g] ?? 0) >= 0.3) { group = g; break; }
