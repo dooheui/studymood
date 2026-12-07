@@ -75,6 +75,7 @@ export class RestView {
       drowsy: '졸린 신호가 이어져서 깨우기 호흡을 권했어요.',
       pomodoro: '25분 공부했어요. 뽀모도로 휴식 시간이에요.',
       quiz: '연속으로 힘들어 보여서 휴식을 권했어요.',
+      tool: '4-7-8 심박 안정 호흡: 4초 들이마시고, 7초 멈추고, 8초 동안 천천히 내쉬어요.',
     }[this.reason];
     this.root.innerHTML = `
       <div class="rest">

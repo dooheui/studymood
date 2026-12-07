@@ -480,3 +480,71 @@ body.hide-scores .report .prompt-peek { display: block; }   /* 리포트에서�
 .msg.set-summary { max-width: 100%; width: 100%; background: #fff; }
 .msg.set-summary h4 { margin: 0 0 6px; }
 .quiz-head .btn { margin-left: auto; }
+
+/* ═════════════ Phase 8: 6종 감정 · 사분면 · 정서 전환 도구 ═════════════ */
+.state-text { flex: 1; min-width: 0; }
+.state-kicker { font-size: .75rem; color: var(--muted); letter-spacing: .02em; }
+.state-prob { display: grid; justify-items: end; text-align: right; }
+.state-prob small { font-size: .72rem; color: var(--muted); }
+.state-prob strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--state-color) 85%, black); }
+.state-learn { margin-top: 8px; font-size: .88rem; padding-top: 8px; border-top: 1px dashed var(--line); }
+
+.emo6-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.emo6-row { border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; background: #fff; }
+.emo6-row.top { border-color: var(--c); box-shadow: 0 0 0 1px var(--c) inset; }
+.emo6-head { display: flex; justify-content: space-between; font-size: .85rem; font-weight: 600; }
+.emo6-val { font-variant-numeric: tabular-nums; color: var(--c); }
+.emo6-track { height: 6px; background: #eeeae3; border-radius: 999px; overflow: hidden; margin-top: 4px; }
+.emo6-fill { height: 100%; width: 0; background: var(--c); transition: width .2s; }
+.bs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 10px; padding: 8px; background: #f4f2ed; border-radius: 10px; }
+.bs-cell { display: grid; font-variant-numeric: tabular-nums; min-width: 0; }
+.bs-cell small { font-size: .66rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, Consolas, monospace; }
+.bs-cell strong { font-size: .85rem; font-family: ui-monospace, Consolas, monospace; }
+.emo-presets { margin-top: 10px; font-size: .9rem; }
+.emo-presets summary { cursor: pointer; color: var(--muted); }
+.preset-btns { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 6px; }
+.preset-btn { font: inherit; font-size: 1.2rem; display: grid; justify-items: center; gap: 2px; padding: 6px 2px; border: 1px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; }
+.preset-btn span { font-size: .65rem; color: var(--muted); }
+.preset-btn.on { border-color: var(--primary); background: var(--primary-soft); }
+
+.quad-box { --c: #5f6b7a; display: grid; gap: 2px; margin-top: 10px; padding: 10px 12px; border-radius: 10px; border-left: 5px solid var(--c); background: #f4f2ed; }
+.quad-box small { color: var(--muted); font-size: .75rem; }
+.quad-box strong { color: color-mix(in srgb, var(--c) 80%, black); }
+.quad-va { font-variant-numeric: tabular-nums; font-size: .85rem; color: var(--muted); }
+
+.tools { display: grid; gap: 12px; }
+.tools-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.tools-head p { margin: 2px 0 0; }
+.tools-now { flex: none; font-size: .85rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #f4f2ed; }
+.tool-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tool-btn { font: inherit; display: flex; gap: 10px; align-items: center; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; cursor: pointer; }
+.tool-btn:hover:not(:disabled) { border-color: var(--primary); }
+.tool-btn:disabled { opacity: .5; cursor: not-allowed; }
+.tool-btn.wide { grid-column: 1 / -1; background: var(--primary-soft); border-color: color-mix(in srgb, var(--primary) 40%, var(--line)); }
+.tool-btn small { display: block; font-size: .75rem; color: var(--muted); }
+.tool-icon { font-size: 1.5rem; }
+.tool-out { display: grid; gap: 10px; }
+.tool-card { --tint: transparent; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: color-mix(in srgb, var(--tint) 12%, white); }
+.tool-card p { margin: 0 0 6px; }
+.tool-card-head { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+.emo-chip { font-size: .78rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--c); color: color-mix(in srgb, var(--c) 80%, black); }
+.song-list { padding-left: 20px; margin: 6px 0; display: grid; gap: 6px; }
+.song-list small { display: block; color: var(--muted); }
+.song-list a { color: inherit; }
+.phase-chip { font-size: .7rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; margin-right: 4px; background: #eee; }
+.ph-match { background: #e7eef8; } .ph-bridge { background: #fff4d6; } .ph-target { background: #e3f3ea; }
+.food-list { padding-left: 18px; margin: 0; display: grid; gap: 6px; }
+.color-row { display: flex; gap: 12px; align-items: flex-start; }
+.swatch { flex: none; width: 56px; height: 56px; border-radius: 12px; border: 1px solid var(--line); }
+.empathy { font-weight: 600; }
+.poem { font-family: 'Gowun Batang', serif; line-height: 1.9; }
+.poem p { margin: 0; }
+.poem-title { font-weight: 700; margin-bottom: 6px; }
+.diary-text { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 10px; resize: vertical; }
+.tool-after { margin-top: 6px; }
+
+@media (max-width: 600px) {
+  .tool-grid { grid-template-columns: 1fr 1fr; }
+  .bs-grid { grid-template-columns: repeat(3, 1fr); }
+  .preset-btns { grid-template-columns: repeat(4, 1fr); }
+}

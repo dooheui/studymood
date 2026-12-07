@@ -4,7 +4,7 @@
  *  - 실시간 지표 막대 (HTML/CSS, 초당 여러 번 갱신해도 가볍게)
  * Chart.js는 index.html에서 전역(window.Chart)으로 불러온다.
  */
-import { STATES } from './config.js';
+import { STATES, EMOTIONS6, BS_SHOW, EMO_PRESETS } from './config.js';
 
 // Russell 원형 모델의 사분면 이름
 const QUADRANTS = [
@@ -80,7 +80,7 @@ export class VAMap {
     trailDs.pointBackgroundColor = trail.map((_, i) => `rgba(95,107,122,${(0.1 + 0.6 * (i / Math.max(1, n - 1))).toFixed(2)})`);
     if (current) {
       curDs.data = [{ x: current.valence, y: current.arousal }];
-      curDs.backgroundColor = STATES[current.state]?.color ?? '#5f6b7a';
+      curDs.backgroundColor = current.emoColor ?? STATES[current.state]?.color ?? '#5f6b7a';   // [D8-1] 점 색 = 지금 감정
     } else {
       curDs.data = [];
     }
@@ -132,5 +132,40 @@ export class MetricBars {
         fill.style.width = `${Math.min(100, ((v - def.min) / (def.max - def.min)) * 100)}%`;
       }
     }
+  }
+}
+
+/** [D8-1] 6종 감정 확률 막대 + blendshape 값 + 프리셋 버튼 (교수님 예시 2번) */
+export class EmotionPanel {
+  constructor({ bars, bsGrid, presets, engine }) {
+    this.rows = {};
+    bars.innerHTML = Object.entries(EMOTIONS6).map(([k, e]) => `
+      <div class="emo6-row" data-k="${k}" style="--c:${e.color}">
+        <div class="emo6-head"><span>${e.emoji} ${e.label}</span><span class="emo6-val">–</span></div>
+        <div class="emo6-track"><div class="emo6-fill"></div></div></div>`).join('');
+    for (const el of bars.querySelectorAll('.emo6-row')) {
+      this.rows[el.dataset.k] = { el, val: el.querySelector('.emo6-val'), fill: el.querySelector('.emo6-fill') };
+    }
+    bsGrid.innerHTML = BS_SHOW.map((k) => `<div class="bs-cell"><small>${k}</small><strong data-bs="${k}">0.00</strong></div>`).join('');
+    this.bs = Object.fromEntries(BS_SHOW.map((k) => [k, bsGrid.querySelector(`[data-bs="${k}"]`)]));
+    presets.innerHTML = Object.entries(EMOTIONS6).map(([k, e]) => `<button class="preset-btn" data-p="${k}">${e.emoji}<span>${e.label}</span></button>`).join('')
+      + '<button class="preset-btn off" data-p="">↺<span>자동(해제)</span></button>';
+    presets.querySelectorAll('[data-p]').forEach((b) => {
+      b.onclick = () => {
+        const p = EMO_PRESETS[b.dataset.p];
+        engine.override = p ? { ...p, focus: 70, confusion: 0, bs: { ...p.bs } } : null;
+        presets.querySelectorAll('[data-p]').forEach((x) => x.classList.toggle('on', x === b && !!p));
+      };
+    });
+  }
+
+  update(emo, s) {
+    for (const [k, r] of Object.entries(this.rows)) {
+      const p = emo ? emo.probs[k] : 0;
+      r.val.textContent = emo ? `${Math.round(p * 100)}%` : '–';
+      r.fill.style.width = `${Math.round(p * 100)}%`;
+      r.el.classList.toggle('top', !!emo && emo.top === k);
+    }
+    for (const [k, el] of Object.entries(this.bs)) el.textContent = (s?.bs?.[k] ?? 0).toFixed(2);
   }
 }

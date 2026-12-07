@@ -16,7 +16,7 @@
  */
 import {
   MEDIAPIPE_BUNDLE, MEDIAPIPE_WASM, FACE_MODEL_URL, HAND_MODEL_URL,
-  CALIBRATION, SMOOTHING, WEIGHTS, FOCUS, DROWSY, DUCHENNE, MOTION_NORM, STATE_RULES, SQUINT, HANDS, PERSONAL,
+  CALIBRATION, SMOOTHING, WEIGHTS, EMO6, FOCUS, DROWSY, DUCHENNE, MOTION_NORM, STATE_RULES, SQUINT, HANDS, PERSONAL,
 } from './config.js';
 
 // ── blendshape → 특징 ────────────────────────────────────
@@ -38,6 +38,9 @@ const PAIRS = {
   mouthRoll: ['mouthRollLower', 'mouthRollUpper'],   // [D5-5] 입술 말아 넣기(깨물기) — 아직 가중치 없음, 기록용
 };
 const SINGLES = ['browInnerUp', 'jawOpen'];
+/** [D8-1] 6종 감정 계산과 검증 패널에 쓰는 blendshape */
+export const BS_KEYS = ['mouthSmile', 'mouthFrown', 'jawOpen', 'eyeWide', 'browDown', 'browInnerUp',
+  'browOuterUp', 'cheekSquint', 'noseSneer', 'mouthPress', 'mouthStretch'];
 export const FEATURE_NAMES = [...Object.keys(PAIRS), ...SINGLES, 'gazeSide', 'motion'];
 
 function extractFeatures(cats) {
@@ -156,7 +159,8 @@ export function classifyState(s) {
   if ((s.focus <= R.BORED_FOCUS_MAX && s.arousal <= R.BORED_AROUSAL_MAX) ||
       s.yawnsRecent >= DROWSY.YAWN_COUNT_FATIGUE) return 'bored';
   // [D7-9] 위 규칙에 안 걸려도 V–A 지도에서 부정 쪽 사분면에 있으면 지도와 같은 뜻의 상태로
-  if (s.valence <= R.QUAD_V_NEG && s.arousal <= R.QUAD_A_LOW) return 'sad';        // 우울·지루함 칸
+  // [D8-2] 6종 감정 표시와 같은 기준: 원점에서 EMO6.DEAD_ZONE만 벗어나 제3사분면이면 슬픔·우울
+  if (s.valence < 0 && s.arousal < 0 && Math.hypot(s.valence, s.arousal) >= EMO6.DEAD_ZONE) return 'sad';   // 우울·지루함 칸
   if (s.valence <= R.QUAD_V_NEG && s.arousal >= R.QUAD_A_HIGH) return 'stressed';  // 긴장·스트레스 칸
   if (s.valence >= R.CONFIDENT_VALENCE_MIN && s.stress <= R.CONFIDENT_STRESS_MAX) return 'confident';
   if (s.focus >= R.FLOW_FOCUS_MIN && s.arousal >= R.FLOW_AROUSAL_MIN &&
@@ -581,12 +585,15 @@ export class EmotionEngine extends EventTarget {
     const yawnPen = yawnSec >= FOCUS.YAWN_SEC ? 1 : 0;
     const attention = 1 - Math.max(gazePen, headPen, closedPen, yawnPen);
 
-    this.lastClean = { valence, arousal, stress: faceStress, confusion, attention };
+    // [D8-1] 6종 감정·검증 패널용 blendshape Δ (기준선 대비, 음수는 0)
+    const bs = {};
+    for (const k of BS_KEYS) bs[k] = Math.max(0, d[k] ?? 0);
+    this.lastClean = { valence, arousal, stress: faceStress, confusion, attention, bs };
     const va = this.touchVA(valence, arousal, touch);   // [D7-3] 깨끗한 값은 lastClean에, 화면·기록에는 반영한 값
     this.pushFrame({
       t, face: true, valence: va.valence, arousal: va.arousal, stress, confusion, attention, closed,
       closedSec, smileD: d.mouthSmile, frownD: d.mouthFrown, eyeAreaD: (d.eyeSquint + d.cheekSquint) / 2, pose,
-      touchZone: touch.zone, touchSec: touch.sec, occluded: false,
+      touchZone: touch.zone, touchSec: touch.sec, occluded: false, bs,
     });
     this.recording?.frames.push({ face: true, t, d, valence, arousal, stress, confusion, closed, squinting, attention,
       zone: touch.zone, touchSec: touch.sec, occluded: false, dMouth: hz.dMouth, dChin: hz.dChin });
@@ -627,7 +634,7 @@ export class EmotionEngine extends EventTarget {
     const va = this.touchVA(c.valence, c.arousal, touch);   // [D7-3]
     this.pushFrame({
       t, face: true, valence: va.valence, arousal: va.arousal, stress, confusion: c.confusion,
-      attention: c.attention, closed: false, closedSec: 0, smileD: 0, frownD: 0, eyeAreaD: 0, pose: null,
+      attention: c.attention, closed: false, closedSec: 0, smileD: 0, frownD: 0, eyeAreaD: 0, pose: null, bs: c.bs ?? {},
       touchZone: touch.zone, touchSec: touch.sec, occluded: true,
     });
     this.recording?.frames.push({ face: true, d: null, valence: c.valence, arousal: c.arousal, stress, confusion: c.confusion,
@@ -691,6 +698,7 @@ export class EmotionEngine extends EventTarget {
       duchenne: smileD >= DUCHENNE.SMILE_MIN ? eyeAreaD >= DUCHENNE.EYE_MIN : null,
       smileD: faceWin.length ? smileD : 0,
       frownD: faceWin.length ? avg('frownD') : 0,   // [D7-8] 입꼬리 내려감 Δ (슬픔)
+      bs: Object.fromEntries(BS_KEYS.map((k) => [k, faceWin.length ? mean(faceWin.map((f) => f.bs?.[k] ?? 0)) : 0])),   // [D8-1]
       selfTouch: last?.face ? last.touchZone ?? null : null,   // 'mouth' | 'chin' | null
       selfTouchSec: last?.face ? last.touchSec ?? 0 : 0,
       occluded: !!last?.occluded,                               // 입이 손에 가려져 표정 값을 유지 중
@@ -708,6 +716,7 @@ export class EmotionEngine extends EventTarget {
     for (const k of ['valence', 'arousal', 'focus', 'stress', 'confusion']) {
       if (o[k] != null) { s[k] = o[k]; forced = true; }
     }
+    if (o.bs) { s.bs = { ...Object.fromEntries(BS_KEYS.map((k) => [k, 0])), ...o.bs }; forced = true; }   // [D8-1] 감정 프리셋
     // 값을 강제했으면 얼굴이 보이는 것으로 간주 (카메라 없이도 상태 분류를 시험할 수 있게)
     if (forced) { s.faceVisible = true; s.noFaceSec = 0; s.perclos = 0; s.eyesClosedSec = 0; s.yawnsRecent = 0; }
     if (o.noFace) { s.faceVisible = false; s.noFaceSec = STATE_RULES.AWAY_SEC + 1; }

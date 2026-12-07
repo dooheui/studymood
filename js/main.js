@@ -9,10 +9,12 @@
  * Phase 5: 손 인식(얼굴 만지기) · 퀴즈와 튜터를 합친 "AI 대화형 퀴즈"
  */
 import { initSoundToggle } from './voice.js';
-import { APP_NAME, APP_TAGLINE, STATES, CALIBRATION, LEVELS, TIMING, PERSONAL, BUILD } from './config.js';
+import { APP_NAME, APP_TAGLINE, STATES, EMOTIONS6, CALIBRATION, LEVELS, TIMING, PERSONAL, BUILD } from './config.js';
 import { EmotionEngine } from './emotion.js';
 import { Overlay } from './overlay.js';
-import { VAMap, MetricBars } from './charts.js';
+import { VAMap, MetricBars, EmotionPanel } from './charts.js';
+import { computeEmotions, EmotionTracker, quadrantText } from './emotion6.js';
+import { ToolsView } from './tools.js';
 import { $, $$, showScreen, toast, initHideScores } from './ui.js';
 import { initDebugPanel, DEBUG } from './debug.js';
 import { mountKeyPanel, initSettingsDialog } from './settings.js';
@@ -43,6 +45,8 @@ const engine = new EmotionEngine(video);
 let overlay = null;
 let vaMap = null;
 let bars = null;
+let emoPanel = null;                       // [D8-1] 6종 감정 패널
+const emoTracker = new EmotionTracker();   // 우세 감정 글자 깜빡임 방지
 
 // ── Phase 2: API 키 · 자료 · 퀴즈 ─────────────────────────
 mountKeyPanel($('#api-key-slot'));
@@ -75,7 +79,7 @@ function selectTab(name) {
     t.classList.toggle('active', on);
     t.setAttribute('aria-selected', String(on));
   }
-  for (const n of ['quiz', 'talk', 'rest']) $(`#panel-${n}`).hidden = n !== name;
+  for (const n of ['quiz', 'talk', 'tools', 'rest']) $(`#panel-${n}`).hidden = n !== name;
 }
 tabs.forEach((t) => { t.onclick = () => selectTab(t.dataset.tab); });
 
@@ -125,6 +129,12 @@ new SetupView($('#quiz-setup'), materials, {
   onOpenSettings: () => $('#btn-settings').click(),
   onStart: (opts) => { showChat(true); quizChat.start(opts); },
   onChatOnly: () => { showChat(true); quizChat.startFree(); },
+});
+// [D8-3] ✨ 감정 맞춤형 AI 정서 전환 도구 (교수님 예시 4번)
+new ToolsView($('#panel-tools'), {
+  engine, log: sessionLog, quiz,
+  onRest: (o) => openRest(o),
+  onOpenSettings: () => $('#btn-settings').click(),
 });
 const restView = new RestView($('#panel-rest'), {
   engine, log: sessionLog, coach,
@@ -206,6 +216,7 @@ async function startStudy() {
     vaMap ??= new VAMap($('#va-map'));
   }
   bars ??= new MetricBars($('#bars'));
+  emoPanel ??= new EmotionPanel({ bars: $('#emo6-bars'), bsGrid: $('#bs-grid'), presets: $('#emo-preset-btns'), engine });
 
   try {
     showCamMessage('<div class="spinner"></div><p>얼굴 인식 모델을 불러오는 중…</p>');
@@ -336,24 +347,35 @@ engine.addEventListener('frame', (e) => overlay?.render(e.detail.landmarks, e.de
 
 engine.addEventListener('sample', (e) => {
   const s = e.detail.snapshot;
+  // [D8-1] 6종 감정: V–A 사분면 → 감정 가족 → AU 근거 → softmax. 글자는 지도를 따른다
+  const emo = s.faceVisible || s.debug ? computeEmotions(s) : null;
+  const top = emo ? emoTracker.update(emo) : emoTracker.top;
+  s.emoColor = EMOTIONS6[top].color;
   bars?.update(s);
   vaMap?.update(engine.getTrail(), s);
-  renderState(s);
+  emoPanel?.update(emo, s);
+  renderState(s, emo, top);
 });
 
-engine.addEventListener('state', (e) => {
-  if (overlay) overlay.color = STATES[e.detail.state]?.color ?? overlay.color;
-});
-
-function renderState(s) {
+function renderState(s, emo, top) {
+  // 큰 글자 = 지금 감정 (V–A 지도와 같은 뜻), 작은 줄 = 학습 상태 (퀴즈·알림 판단에 쓰는 상태)
+  const E = EMOTIONS6[top] ?? EMOTIONS6.calm;
   const st = STATES[s.state] ?? STATES.neutral;
-  $('#state-emoji').textContent = st.emoji;
-  $('#state-label').textContent = st.label;
-  $('#state-desc').textContent = st.desc;
-  $('#state-card').style.setProperty('--state-color', st.color);
+  $('#state-emoji').textContent = E.emoji;
+  $('#state-label').textContent = E.label;
+  $('#state-prob').textContent = emo ? `${(emo.probs[top] * 100).toFixed(1)}%` : '–';
+  $('#state-desc').textContent = emo ? quadrantText(emo.quadrant) : '얼굴이 보이지 않아요';
+  $('#state-card').style.setProperty('--state-color', E.color);
+  $('#learn-state').textContent = `${st.emoji} ${st.label}`;
+  $('#learn-desc').textContent = `· ${st.desc}`;
+  if (overlay) overlay.color = E.color;
   const badge = $('#state-badge');
-  badge.textContent = `${st.emoji} ${st.label}`;
-  badge.style.setProperty('--state-color', st.color);
+  badge.textContent = `${E.emoji} ${E.label} · ${st.label}`;
+  badge.style.setProperty('--state-color', E.color);
+  // [D8-4] 현재 사분면 상자
+  $('#quad-name').textContent = emo ? quadrantText(emo.quadrant) : '–';
+  $('#quad-va').textContent = `V ${s.valence >= 0 ? '+' : ''}${s.valence.toFixed(2)} · A ${s.arousal >= 0 ? '+' : ''}${s.arousal.toFixed(2)}`;
+  $('#quad-box').style.setProperty('--c', E.color);
   const smile = $('#state-smile');
   if (overlay) overlay.handColor = s.selfTouch === 'mouth' ? '#ff9f43' : s.selfTouch === 'chin' ? '#ffd166' : '#7fd1ff';
   if (s.occluded) smile.textContent = '✋ 손이 입을 가리고 있어요 — 표정 값은 가려지기 직전 값을 유지해요';

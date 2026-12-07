@@ -51,36 +51,38 @@
     <!-- Chart.js (전역 window.Chart) -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js"></script>
     <!-- build:start (tools/bump_version.py가 만든다 — 손으로 고치지 말 것) -->
-    <meta name="app-build" content="20261206-1235" />
-    <link rel="stylesheet" href="css/style.css?v=20261206-1235" />
+    <meta name="app-build" content="20261206-1251" />
+    <link rel="stylesheet" href="css/style.css?v=20261206-1251" />
     <script type="importmap">
     {
       "imports": {
-        "./js/charts.js": "./js/charts.js?v=20261206-1235",
-        "./js/chat.js": "./js/chat.js?v=20261206-1235",
-        "./js/coach.js": "./js/coach.js?v=20261206-1235",
-        "./js/config.js": "./js/config.js?v=20261206-1235",
-        "./js/debug.js": "./js/debug.js?v=20261206-1235",
-        "./js/emotion.js": "./js/emotion.js?v=20261206-1235",
-        "./js/gemini.js": "./js/gemini.js?v=20261206-1235",
-        "./js/main.js": "./js/main.js?v=20261206-1235",
-        "./js/materials.js": "./js/materials.js?v=20261206-1235",
-        "./js/overlay.js": "./js/overlay.js?v=20261206-1235",
-        "./js/policy.js": "./js/policy.js?v=20261206-1235",
-        "./js/prompts.js": "./js/prompts.js?v=20261206-1235",
-        "./js/quiz.js": "./js/quiz.js?v=20261206-1235",
-        "./js/quizchat.js": "./js/quizchat.js?v=20261206-1235",
-        "./js/report.js": "./js/report.js?v=20261206-1235",
-        "./js/rest.js": "./js/rest.js?v=20261206-1235",
-        "./js/session.js": "./js/session.js?v=20261206-1235",
-        "./js/settings.js": "./js/settings.js?v=20261206-1235",
-        "./js/setup.js": "./js/setup.js?v=20261206-1235",
-        "./js/ui.js": "./js/ui.js?v=20261206-1235",
-        "./js/voice.js": "./js/voice.js?v=20261206-1235"
+        "./js/charts.js": "./js/charts.js?v=20261206-1251",
+        "./js/chat.js": "./js/chat.js?v=20261206-1251",
+        "./js/coach.js": "./js/coach.js?v=20261206-1251",
+        "./js/config.js": "./js/config.js?v=20261206-1251",
+        "./js/debug.js": "./js/debug.js?v=20261206-1251",
+        "./js/emotion.js": "./js/emotion.js?v=20261206-1251",
+        "./js/emotion6.js": "./js/emotion6.js?v=20261206-1251",
+        "./js/gemini.js": "./js/gemini.js?v=20261206-1251",
+        "./js/main.js": "./js/main.js?v=20261206-1251",
+        "./js/materials.js": "./js/materials.js?v=20261206-1251",
+        "./js/overlay.js": "./js/overlay.js?v=20261206-1251",
+        "./js/policy.js": "./js/policy.js?v=20261206-1251",
+        "./js/prompts.js": "./js/prompts.js?v=20261206-1251",
+        "./js/quiz.js": "./js/quiz.js?v=20261206-1251",
+        "./js/quizchat.js": "./js/quizchat.js?v=20261206-1251",
+        "./js/report.js": "./js/report.js?v=20261206-1251",
+        "./js/rest.js": "./js/rest.js?v=20261206-1251",
+        "./js/session.js": "./js/session.js?v=20261206-1251",
+        "./js/settings.js": "./js/settings.js?v=20261206-1251",
+        "./js/setup.js": "./js/setup.js?v=20261206-1251",
+        "./js/tools.js": "./js/tools.js?v=20261206-1251",
+        "./js/ui.js": "./js/ui.js?v=20261206-1251",
+        "./js/voice.js": "./js/voice.js?v=20261206-1251"
       }
     }
     </script>
-    <script type="module" src="js/main.js?v=20261206-1235"></script>
+    <script type="module" src="js/main.js?v=20261206-1251"></script>
     <!-- build:end -->
   </head>
   <body>
@@ -210,15 +212,28 @@
 
             <div id="state-card" class="card state-card score">
               <div class="state-main">
-                <span id="state-emoji" class="state-emoji">🙂</span>
-                <div>
-                  <div id="state-label" class="state-label">보통</div>
-                  <div id="state-desc" class="state-desc">
-                    보정이 끝나면 상태를 보여 드려요
-                  </div>
+                <span id="state-emoji" class="state-emoji">😌</span>
+                <div class="state-text">
+                  <div class="state-kicker">지금 감정 (V–A 지도 기준)</div>
+                  <div id="state-label" class="state-label">평온함</div>
+                  <div id="state-desc" class="state-desc">보정이 끝나면 감정을 보여 드려요</div>
                 </div>
+                <div class="state-prob"><small>우세 감정 확률</small><strong id="state-prob">–</strong></div>
               </div>
+              <div class="state-learn">학습 상태: <strong id="learn-state">🙂 보통</strong> <span id="learn-desc" class="muted"></span></div>
               <div id="state-smile" class="state-smile"></div>
+            </div>
+
+            <!-- [D8-1] 6종 감정 확률 + blendshape 검증 (교수님 예시 2번) -->
+            <div class="card score" id="emo6-card">
+              <h3 class="card-title">6종 감정 실시간 확률 <small>Blendshape 검증 · softmax</small></h3>
+              <div id="emo6-bars" class="emo6-bars"></div>
+              <div id="bs-grid" class="bs-grid"></div>
+              <details class="emo-presets">
+                <summary>감정 프리셋 수동 테스트 (시연용)</summary>
+                <p class="small muted">누르면 그 감정의 V·A·표정 값을 강제로 넣어요. 자동으로 돌아가려면 "자동(해제)".</p>
+                <div id="emo-preset-btns" class="preset-btns"></div>
+              </details>
             </div>
 
             <div class="card score">
@@ -230,6 +245,12 @@
                   id="va-map"
                   aria-label="정서가와 각성의 2차원 지도"
                 ></canvas>
+              </div>
+              <!-- [D8-4] 현재 사분면 (교수님 예시 3번) -->
+              <div id="quad-box" class="quad-box">
+                <small>현재 정서 사분면 (Quadrant)</small>
+                <strong id="quad-name">–</strong>
+                <span id="quad-va" class="quad-va">V – · A –</span>
               </div>
             </div>
 
@@ -250,6 +271,7 @@
               <nav class="tabs" role="tablist" aria-label="학습 도구">
                 <button class="tab active" role="tab" aria-selected="true" aria-controls="panel-quiz" data-tab="quiz">📝 퀴즈 대화</button>
                 <button class="tab" role="tab" aria-selected="false" aria-controls="panel-talk" data-tab="talk">💬 대화하기</button>
+                <button class="tab" role="tab" aria-selected="false" aria-controls="panel-tools" data-tab="tools">✨ 정서 전환</button>
                 <button class="tab" role="tab" aria-selected="false" aria-controls="panel-rest" data-tab="rest">🌿 휴식</button>
               </nav>
               <!-- 퀴즈 대화: 범위 고르기(setup) → 대화창(문제·채점·AI 피드백·자유 질문이 한 흐름) -->
@@ -262,6 +284,7 @@
               </div>
               <!-- 💬 대화하기: 공부와 별개의 자유 대화 (튜터와 같은 감정 파이프라인, 다른 프롬프트, 대화 기록도 따로) -->
               <div id="panel-talk" class="tab-panel" role="tabpanel" hidden></div>
+              <div id="panel-tools" class="tab-panel" role="tabpanel" hidden></div>
               <div id="panel-rest" class="tab-panel" role="tabpanel" hidden></div>
             </div>
           </div>

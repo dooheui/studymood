@@ -415,3 +415,85 @@ ${TONE_GUIDES[v.tone]}
 7. 시험 걱정·공부 계획에는 현실적이고 작은 제안을 한다(예: "오늘은 25분만 해 보기"). 결과를 장담하지 않는다("무조건 붙어요" 금지).
 8. 한국어 존댓말(해요체). 이모지는 0~1개.`;
 }
+
+// ─────────────────────────────────────────────────────────
+// 9. ✨ 감정 맞춤형 AI 정서 전환 도구 (설계 결정 D8-3)
+//    지금 감정(6종 확률·V–A·사분면)을 넣어 도구마다 맞춤 결과를 JSON으로 받는다.
+// ─────────────────────────────────────────────────────────
+export const TOOL_SYSTEM = `너는 공부 중인 대학생의 기분 전환을 돕는 정서 코치 "표정 코치"다.
+앱이 웹캠 표정에서 추정한 감정(6종 확률, Russell V–A 좌표)을 아래에 준다. 이 값은 추정일 뿐이니 감정을 단정하지 않는다("~해 보여요").
+
+[목표 — 정서 전환]
+- 공부하기 좋은 상태는 "평온하고 약간 활기 있는" 상태(V 약간 +, A 0 근처)다 (Yerkes–Dodson).
+- ISO 원리(음악치료): 처음에는 지금 감정에 맞춰 공감하고, 그다음 목표 감정 쪽으로 조금씩 옮긴다. 갑자기 반대 감정을 강요하지 않는다.
+- 인지 재평가(Gross): 상황을 다르게 바라보는 문장을 제시한다. 감정을 억누르라고 하지 않는다.
+
+[규칙]
+1. 한국어 존댓말(해요체). 대학생이 지금 바로 해 볼 수 있는 현실적인 내용만.
+2. 의학적·영양학적 효과를 단정하지 않는다("치료", "~이 우울증에 좋다" 금지). 술·약·카페인 과다를 권하지 않는다.
+3. 노래는 실제로 있는 곡만, 가수 이름과 함께. 확실하지 않으면 넣지 않는다. 가사는 인용하지 않는다.
+4. 시는 직접 새로 쓴다(기존 시를 옮기지 않는다).
+5. 숫자(V·A·확률)를 그대로 읽어 주지 않는다.
+6. 자해·자살 같은 위험 신호가 보이면 도구 결과 대신 학생상담센터·자살예방상담전화 109를 안내한다.`;
+
+/** 도구별 지시와 응답 형식 */
+export const TOOL_SPECS = {
+  playlist: {
+    ask: 'ISO 원리로 5곡 플레이리스트를 만들어 줘. 1~2곡은 지금 감정에 맞는 곡(match), 2곡은 옮겨 가는 곡(bridge), 1~2곡은 공부하기 좋은 목표 감정의 곡(target). 한국 곡과 외국 곡을 섞어도 좋아. intro에는 이 순서의 이유를 1~2문장으로.',
+    schema: { type: 'object', properties: {
+      intro: { type: 'string' },
+      songs: { type: 'array', items: { type: 'object', properties: {
+        title: { type: 'string' }, artist: { type: 'string' },
+        phase: { type: 'string', enum: ['match', 'bridge', 'target'] }, why: { type: 'string' } },
+        required: ['title', 'artist', 'phase', 'why'] } } },
+      required: ['intro', 'songs'] },
+  },
+  food: {
+    ask: '지금 감정에 맞는 기분 전환 간식·음료 3가지를 추천해 줘. 편의점이나 학교 근처에서 바로 구할 수 있는 것으로. 각각 왜 좋은지(맛·식감·따뜻함·준비하는 행동 등 일상적인 이유)와 먹는 요령 한 줄.',
+    schema: { type: 'object', properties: {
+      items: { type: 'array', items: { type: 'object', properties: {
+        name: { type: 'string' }, why: { type: 'string' }, tip: { type: 'string' } },
+        required: ['name', 'why', 'tip'] } } },
+      required: ['items'] },
+  },
+  color: {
+    ask: '지금 감정에서 공부하기 좋은 상태로 옮겨 가는 데 어울리는 "오늘의 색" 하나를 골라 줘. 색 이름, HEX 코드, 이 색을 고른 이유(색이 주는 느낌 중심, 2문장), 생활에서 써 보는 방법(배경화면·필기 펜·포스트잇 등) 한 줄.',
+    schema: { type: 'object', properties: {
+      name: { type: 'string' }, hex: { type: 'string', description: '#RRGGBB' },
+      why: { type: 'string' }, howToUse: { type: 'string' } },
+      required: ['name', 'hex', 'why', 'howToUse'] },
+  },
+  reframe: {
+    ask: '공감과 인지 재평가 문구를 만들어 줘. empathy: 지금 감정을 알아주는 한 문장. reappraisals: 상황을 다르게 바라보는 문장 3개(서로 다른 관점: 의미 찾기, 거리 두기, 성장 관점). smallStep: 지금 1분 안에 할 수 있는 작은 행동 하나.',
+    schema: { type: 'object', properties: {
+      empathy: { type: 'string' }, reappraisals: { type: 'array', items: { type: 'string' } }, smallStep: { type: 'string' } },
+      required: ['empathy', 'reappraisals', 'smallStep'] },
+  },
+  poem: {
+    ask: '지금 감정을 소재로 짧은 즉석 시를 새로 써 줘. 4~8행, 제목 포함. 처음에는 지금 감정을 그리고, 끝에서는 조금 가벼워지거나 다시 힘을 얻는 쪽으로(ISO 원리).',
+    schema: { type: 'object', properties: {
+      title: { type: 'string' }, lines: { type: 'array', items: { type: 'string' } } },
+      required: ['title', 'lines'] },
+  },
+  diary: {
+    ask: '[세션 요약]을 바탕으로 학생 입장(1인칭)의 짧은 감정 일기 초안을 써 줘. 5~7문장. 오늘 공부하며 감정이 어떻게 흘렀는지, 잘한 점 하나, 내일 해 볼 것 하나. 대화 내용은 모르니 지어내지 말고 요약에 있는 사실만. question: 학생이 직접 덧붙여 쓸 수 있게 묻는 질문 하나.',
+    schema: { type: 'object', properties: {
+      title: { type: 'string' }, body: { type: 'string' }, question: { type: 'string' } },
+      required: ['title', 'body', 'question'] },
+  },
+};
+
+/** @param {object} v { emotionLabel, probsText, valence, arousal, quadrantText, learningState, sessionText } */
+export function buildToolPrompt(tool, v) {
+  return `[지금 감정 — 표정 추정]
+우세 감정: ${v.emotionLabel}
+6종 확률: ${v.probsText}
+V–A 좌표: V ${Number(v.valence ?? 0).toFixed(2)}, A ${Number(v.arousal ?? 0).toFixed(2)} → ${v.quadrantText}
+학습 상태: ${v.learningState}
+
+[세션 요약]
+${v.sessionText}
+
+[요청]
+${TOOL_SPECS[tool].ask}`;
+}

@@ -47,6 +47,7 @@ export const GEMINI = {
     chat:       { tier: 'main',  thinking: 'LOW' },
     pdf:        { tier: 'main',  thinking: 'MINIMAL' },
     retro:      { tier: 'main',  thinking: 'LOW' },
+    tool:       { tier: 'main',  thinking: 'MINIMAL' },   // [D8-3] 정서 전환 도구 (플레이리스트·시·일기 등)
     quizFeedback: { tier: 'light', thinking: 'MINIMAL' },   // [D5-4] 답할 때마다 부르므로 가벼운 모델
     textAffect: { tier: 'light', thinking: 'MINIMAL' },
     test:       { tier: 'main',  thinking: 'MINIMAL' },
@@ -344,6 +345,7 @@ export const REST = {
     calm:     { label: '진정 호흡', inhale: 4, hold: 0, exhale: 6, desc: '날숨을 길게 — 높아진 긴장과 각성을 낮춰요' },
     balance:  { label: '균형 호흡', inhale: 4, hold: 2, exhale: 4, desc: '같은 박자로 — 지금 상태를 고르게 유지해요' },
     energize: { label: '깨우기 호흡', inhale: 3, hold: 0, exhale: 3, desc: '조금 빠르게 — 처진 각성을 끌어올려요' },
+    p478:     { label: '4-7-8 호흡', inhale: 4, hold: 7, exhale: 8, desc: '4초 들이마시고 7초 멈추고 8초 내쉬기 — 심박을 가라앉혀요 (Weil의 4-7-8)' },
   },
 };
 
@@ -384,4 +386,57 @@ export const REPORT = {
   LEVEL_WINDOW: 5,             // 난이도 변경 전후 정답률: 변경 직전·직후 각 5문제
   GAP_SEC: 2,                  // 타임라인에서 표본 사이가 이보다 벌어지면 선을 끊는다
   MIN_ROWS: 8,                 // 평균을 내려면 얼굴이 보인 표본이 이만큼은 있어야 한다 (4Hz → 2초)
+};
+
+// ═════════════ Phase 8: 6종 감정 (교수님 예시 방식) ═════════════
+/**
+ * [D8-1] 6종 기본 감정 확률 (Ekman 기본 정서 + 평온)
+ * 1) V–A 지도에서 점이 어느 사분면에 있는지로 "감정 가족"을 정한다 → 글자가 항상 지도를 따른다
+ *      제1사분면(+V,+A) 기쁨/설렘·놀람 / 제2사분면(−V,+A) 분노/스트레스·불안/긴장·놀람
+ *      제3사분면(−V,−A) 슬픔/우울 / 제4사분면(+V,−A) 평온함 / 원점 근처(반지름 < DEAD_ZONE) 평온함
+ * 2) 같은 가족 안에서는 blendshape(FACS AU) 근거로 고른다 (예: 미간 찌푸림 → 분노, 눈썹 안쪽 올림 → 불안)
+ * 3) logit을 softmax로 바꿔 6종 확률(합 100%)을 보여 준다
+ */
+export const EMO6 = {
+  DEAD_ZONE: 0.06,        // 원점에서 이만큼만 벗어나도 사분면 감정으로 바뀐다 ("조금만 우울 쪽으로 가도")
+  FAMILY_BASE: 1.5,       // 가족 감정에 더하는 기본 점수
+  FAMILY_GAIN: 4,         //   + 원점에서 멀수록 (반지름 × 이 값)
+  TEMPERATURE: 0.9,       // softmax 온도 (낮을수록 우세 감정 확률이 커짐). 원점 근처는 확률이 고르게, 멀수록 뚜렷하게
+  HOLD_SEC: 0.4,          // 우세 감정이 이 시간 유지돼야 글자를 바꿈 (깜빡임 방지)
+  // AU 근거 가중치 (blendshape Δ, 기준선 대비)
+  AU: {
+    joy:      { mouthSmile: 4, cheekSquint: 2 },
+    surprise: { eyeWide: 3, jawOpen: 2.5, browOuterUp: 1.5 },
+    anger:    { browDown: 3, noseSneer: 2, mouthPress: 1.5 },
+    anxiety:  { browInnerUp: 2, mouthStretch: 1.5, eyeWide: 1, selfTouch: 2 },
+    sad:      { mouthFrown: 4, browInnerUp: 1.5 },
+    calm:     {},
+  },
+};
+export const EMOTIONS6 = {
+  joy:      { label: '기쁨/설렘',     emoji: '😊', color: '#e0a21b' },
+  sad:      { label: '슬픔/우울',     emoji: '😢', color: '#5b7db8' },
+  surprise: { label: '놀람',          emoji: '😲', color: '#9b6ad6' },
+  anger:    { label: '분노/스트레스', emoji: '😠', color: '#d9534f' },
+  anxiety:  { label: '불안/긴장',     emoji: '😰', color: '#e0782b' },
+  calm:     { label: '평온함',        emoji: '😌', color: '#2f9e6b' },
+};
+/** 사분면 이름 (V–A 지도의 칸 이름과 같게) */
+export const QUADRANT_NAMES = {
+  0: { name: '중립 (원점 근처)', sign: '' },
+  1: { name: '제1사분면: 신남·흥분', sign: '(+V, +A)' },
+  2: { name: '제2사분면: 긴장·스트레스', sign: '(−V, +A)' },
+  3: { name: '제3사분면: 우울·지루함', sign: '(−V, −A)' },
+  4: { name: '제4사분면: 편안·차분', sign: '(+V, −A)' },
+};
+/** 6종 감정 패널에 보여 줄 blendshape (교수님 예시와 같은 6개) */
+export const BS_SHOW = ['mouthSmile', 'mouthFrown', 'jawOpen', 'eyeWide', 'browDown', 'browInnerUp'];
+/** 감정 프리셋 수동 테스트 (시연용): V·A·스트레스·blendshape를 강제로 넣는다 */
+export const EMO_PRESETS = {
+  joy:      { valence: 0.7, arousal: 0.4, stress: 0, bs: { mouthSmile: 0.6, cheekSquint: 0.4 } },
+  sad:      { valence: -0.55, arousal: -0.4, stress: 10, bs: { mouthFrown: 0.4, browInnerUp: 0.3 } },
+  surprise: { valence: 0.2, arousal: 0.8, stress: 10, bs: { eyeWide: 0.5, jawOpen: 0.5, browOuterUp: 0.4 } },
+  anger:    { valence: -0.6, arousal: 0.6, stress: 75, bs: { browDown: 0.5, noseSneer: 0.3, mouthPress: 0.3 } },
+  anxiety:  { valence: -0.35, arousal: 0.45, stress: 60, bs: { browInnerUp: 0.45, mouthStretch: 0.3 } },
+  calm:     { valence: 0.25, arousal: -0.2, stress: 0, bs: {} },
 };
