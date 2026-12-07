@@ -175,7 +175,11 @@ export const WEIGHTS = {
     },
     // [D5-5] 눈썹 올림(browInnerUp·browOuterUp)은 올라갈 때만 각성으로 센다.
     //   실측: 찡그리면 browInnerUp −0.31·browOuterUp −0.18로 내려가 각성을 깎았다(미간을 내리면 눈썹 안쪽도 같이 내려감).
-    positiveOnly: ['browInnerUp', 'browOuterUp'],
+    positiveOnly: ['browInnerUp', 'browOuterUp', 'eyeBlink', 'motion'],
+    // [D10-1] eyeBlink·motion도 기준선보다 커질 때만 센다.
+    //   실측: 가만히 있는데 각성 +0.31 → '불안/긴장'. 보정 5초 동안 눈을 깜빡인 프레임이 기준선에 섞여
+    //   평소 눈 뜬 상태가 "기준보다 덜 감김(Δ eyeBlink < 0)"이 되고, −0.8 가중치 때문에 각성이 올라갔다.
+    //   눈을 크게 뜬 건 eyeWide가 따로 세므로, eyeBlink는 처질 때(각성 ↓)만 쓴다.
   },
   stress: {
     gain: 2.5,
@@ -399,6 +403,8 @@ export const REPORT = {
  */
 export const EMO6 = {
   DEAD_ZONE: 0.06,        // 원점에서 이만큼만 벗어나도 사분면 감정으로 바뀐다 ("조금만 우울 쪽으로 가도")
+  AXIS_BAND: 0.04,        // [D10-1] |V|가 이보다 작으면 정서가는 '중립' — 각성만 높다고 불안(제2사분면)으로 보지 않는다
+  AXIS_SURPRISE_A: 0.45,  //   그때 각성이 이 이상이면 놀람(Russell 모델에서 놀람 = 중립 정서가 + 높은 각성), 아니면 평온함
   FAMILY_BASE: 1.5,       // 가족 감정에 더하는 기본 점수
   FAMILY_GAIN: 4,         //   + 원점에서 멀수록 (반지름 × 이 값)
   TEMPERATURE: 0.9,       // softmax 온도 (낮을수록 우세 감정 확률이 커짐). 원점 근처는 확률이 고르게, 멀수록 뚜렷하게
@@ -423,7 +429,7 @@ export const EMOTIONS6 = {
 };
 /** 사분면 이름 (V–A 지도의 칸 이름과 같게) */
 export const QUADRANT_NAMES = {
-  0: { name: '중립 (원점 근처)', sign: '' },
+  0: { name: '중립 (원점·세로축 근처)', sign: '' },
   1: { name: '제1사분면: 신남·흥분', sign: '(+V, +A)' },
   2: { name: '제2사분면: 긴장·스트레스', sign: '(−V, +A)' },
   3: { name: '제3사분면: 우울·지루함', sign: '(−V, −A)' },

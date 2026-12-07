@@ -160,7 +160,7 @@ export function classifyState(s) {
       s.yawnsRecent >= DROWSY.YAWN_COUNT_FATIGUE) return 'bored';
   // [D7-9] 위 규칙에 안 걸려도 V–A 지도에서 부정 쪽 사분면에 있으면 지도와 같은 뜻의 상태로
   // [D8-2] 6종 감정 표시와 같은 기준: 원점에서 EMO6.DEAD_ZONE만 벗어나 제3사분면이면 슬픔·우울
-  if (s.valence < 0 && s.arousal < 0 && Math.hypot(s.valence, s.arousal) >= EMO6.DEAD_ZONE) return 'sad';   // 우울·지루함 칸
+  if (s.valence <= -EMO6.AXIS_BAND && s.arousal < 0 && Math.hypot(s.valence, s.arousal) >= EMO6.DEAD_ZONE) return 'sad';   // 우울·지루함 칸
   if (s.valence <= R.QUAD_V_NEG && s.arousal >= R.QUAD_A_HIGH) return 'stressed';  // 긴장·스트레스 칸
   if (s.valence >= R.CONFIDENT_VALENCE_MIN && s.stress <= R.CONFIDENT_STRESS_MAX) return 'confident';
   if (s.focus >= R.FLOW_FOCUS_MIN && s.arousal >= R.FLOW_AROUSAL_MIN &&

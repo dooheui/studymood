@@ -50,7 +50,9 @@ export function computeEmotions(s) {
   const a = s.arousal ?? 0;
   const r = Math.min(1, Math.hypot(v, a));
   const q = quadrantOf(v, a);
-  const fam = FAMILY[q];
+  // [D10-1] 정서가가 0 근처(세로축 위)면 사분면을 나누지 않는다: 각성이 아주 높으면 놀람, 아니면 평온함
+  const onAxis = q !== 0 && Math.abs(v) < EMO6.AXIS_BAND;
+  const fam = onAxis ? (a >= EMO6.AXIS_SURPRISE_A ? ['surprise'] : ['calm']) : FAMILY[q];
   const angle = (Math.atan2(a, v) * 180) / Math.PI;   // 0°=+V, 90°=+A
   const logits = {};
   for (const k of KEYS) {
@@ -59,20 +61,20 @@ export function computeEmotions(s) {
     logits[k] = L;
   }
   // 가족 안 기본 순서 (AU 근거가 비슷할 때 각도로)
-  if (q === 1) logits[angle >= 60 ? 'surprise' : 'joy'] += 0.6;
-  if (q === 2) {
+  if (q === 1 && !onAxis) logits[angle >= 60 ? 'surprise' : 'joy'] += 0.6;
+  if (q === 2 && !onAxis) {
     logits[angle >= 135 ? 'anger' : 'anxiety'] += 0.6;
     logits.anger += (s.stress ?? 0) / 100;          // 스트레스 지표는 분노/스트레스 쪽 근거
     logits.surprise -= 0.8;                         // 부정 정서에서는 놀람을 덜 고른다 (눈을 크게 뜬 근거가 강할 때만)
   }
-  if (q === 0) logits.calm += 1;
+  if (q === 0 || (onAxis && fam[0] === 'calm')) logits.calm += 1;
   // softmax
   const max = Math.max(...Object.values(logits));
   const ex = Object.fromEntries(KEYS.map((k) => [k, Math.exp((logits[k] - max) / EMO6.TEMPERATURE)]));
   const Z = Object.values(ex).reduce((x, y) => x + y, 0);
   const probs = Object.fromEntries(KEYS.map((k) => [k, ex[k] / Z]));
   const top = KEYS.reduce((best, k) => (probs[k] > probs[best] ? k : best), KEYS[0]);
-  return { probs, top, topProb: probs[top], quadrant: q };
+  return { probs, top, topProb: probs[top], quadrant: onAxis ? 0 : q };
 }
 
 /** 우세 감정 글자가 깜빡이지 않게: 새 감정이 HOLD_SEC 이어져야 바꾼다 */

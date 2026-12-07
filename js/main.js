@@ -9,12 +9,13 @@
  * Phase 5: 손 인식(얼굴 만지기) · 퀴즈와 튜터를 합친 "AI 대화형 퀴즈"
  */
 import { initSoundToggle } from './voice.js';
-import { APP_NAME, APP_TAGLINE, STATES, EMOTIONS6, CALIBRATION, LEVELS, TIMING, PERSONAL, BUILD } from './config.js';
+import { APP_NAME, APP_TAGLINE, STATES, EMOTIONS6, SMOOTHING, CALIBRATION, LEVELS, TIMING, PERSONAL, BUILD } from './config.js';
 import { EmotionEngine } from './emotion.js';
 import { Overlay } from './overlay.js';
 import { VAMap, MetricBars, EmotionPanel, LiveTimeline } from './charts.js';
 import { computeEmotions, EmotionTracker, quadrantText } from './emotion6.js';
 import { ToolsView } from './tools.js';
+import { SessionSummary } from './summary.js';
 import { $, $$, showScreen, toast, initHideScores } from './ui.js';
 import { initDebugPanel, DEBUG } from './debug.js';
 import { mountKeyPanel, initSettingsDialog } from './settings.js';
@@ -132,6 +133,9 @@ new SetupView($('#quiz-setup'), materials, {
   onStart: (opts) => { showChat(true); quizChat.start(opts); },
   onChatOnly: () => { showChat(true); quizChat.startFree(); },
 });
+// [D10-2] 정서 지도 아래 세션 요약 카드
+const summary = new SessionSummary($('#summary-card'), { log: sessionLog, quiz, coach });
+
 // [D8-3] ✨ 감정 맞춤형 AI 정서 전환 도구 (교수님 예시 4번)
 new ToolsView($('#panel-tools'), {
   engine, log: sessionLog, quiz,
@@ -357,7 +361,12 @@ engine.addEventListener('sample', (e) => {
   bars?.update(s);
   vaMap?.update(engine.getTrail(), s);
   emoPanel?.update(emo, s);
-  if (liveTl && Date.now() - liveTlAt >= 1000) { liveTlAt = Date.now(); liveTl.update(engine.history, sessionLog.startedAt); }   // 1초에 한 번
+  if (emo) summary.addSample(top, 1 / SMOOTHING.SAMPLE_HZ);
+  if (Date.now() - liveTlAt >= 1000) {   // 1초에 한 번
+    liveTlAt = Date.now();
+    liveTl?.update(engine.history, sessionLog.startedAt);
+    summary.render();
+  }
   renderState(s, emo, top);
 });
 

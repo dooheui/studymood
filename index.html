@@ -51,38 +51,39 @@
     <!-- Chart.js (전역 window.Chart) -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js"></script>
     <!-- build:start (tools/bump_version.py가 만든다 — 손으로 고치지 말 것) -->
-    <meta name="app-build" content="20261207-0029" />
-    <link rel="stylesheet" href="css/style.css?v=20261207-0029" />
+    <meta name="app-build" content="20261207-0040" />
+    <link rel="stylesheet" href="css/style.css?v=20261207-0040" />
     <script type="importmap">
     {
       "imports": {
-        "./js/charts.js": "./js/charts.js?v=20261207-0029",
-        "./js/chat.js": "./js/chat.js?v=20261207-0029",
-        "./js/coach.js": "./js/coach.js?v=20261207-0029",
-        "./js/config.js": "./js/config.js?v=20261207-0029",
-        "./js/debug.js": "./js/debug.js?v=20261207-0029",
-        "./js/emotion.js": "./js/emotion.js?v=20261207-0029",
-        "./js/emotion6.js": "./js/emotion6.js?v=20261207-0029",
-        "./js/gemini.js": "./js/gemini.js?v=20261207-0029",
-        "./js/main.js": "./js/main.js?v=20261207-0029",
-        "./js/materials.js": "./js/materials.js?v=20261207-0029",
-        "./js/overlay.js": "./js/overlay.js?v=20261207-0029",
-        "./js/policy.js": "./js/policy.js?v=20261207-0029",
-        "./js/prompts.js": "./js/prompts.js?v=20261207-0029",
-        "./js/quiz.js": "./js/quiz.js?v=20261207-0029",
-        "./js/quizchat.js": "./js/quizchat.js?v=20261207-0029",
-        "./js/report.js": "./js/report.js?v=20261207-0029",
-        "./js/rest.js": "./js/rest.js?v=20261207-0029",
-        "./js/session.js": "./js/session.js?v=20261207-0029",
-        "./js/settings.js": "./js/settings.js?v=20261207-0029",
-        "./js/setup.js": "./js/setup.js?v=20261207-0029",
-        "./js/tools.js": "./js/tools.js?v=20261207-0029",
-        "./js/ui.js": "./js/ui.js?v=20261207-0029",
-        "./js/voice.js": "./js/voice.js?v=20261207-0029"
+        "./js/charts.js": "./js/charts.js?v=20261207-0040",
+        "./js/chat.js": "./js/chat.js?v=20261207-0040",
+        "./js/coach.js": "./js/coach.js?v=20261207-0040",
+        "./js/config.js": "./js/config.js?v=20261207-0040",
+        "./js/debug.js": "./js/debug.js?v=20261207-0040",
+        "./js/emotion.js": "./js/emotion.js?v=20261207-0040",
+        "./js/emotion6.js": "./js/emotion6.js?v=20261207-0040",
+        "./js/gemini.js": "./js/gemini.js?v=20261207-0040",
+        "./js/main.js": "./js/main.js?v=20261207-0040",
+        "./js/materials.js": "./js/materials.js?v=20261207-0040",
+        "./js/overlay.js": "./js/overlay.js?v=20261207-0040",
+        "./js/policy.js": "./js/policy.js?v=20261207-0040",
+        "./js/prompts.js": "./js/prompts.js?v=20261207-0040",
+        "./js/quiz.js": "./js/quiz.js?v=20261207-0040",
+        "./js/quizchat.js": "./js/quizchat.js?v=20261207-0040",
+        "./js/report.js": "./js/report.js?v=20261207-0040",
+        "./js/rest.js": "./js/rest.js?v=20261207-0040",
+        "./js/session.js": "./js/session.js?v=20261207-0040",
+        "./js/settings.js": "./js/settings.js?v=20261207-0040",
+        "./js/setup.js": "./js/setup.js?v=20261207-0040",
+        "./js/summary.js": "./js/summary.js?v=20261207-0040",
+        "./js/tools.js": "./js/tools.js?v=20261207-0040",
+        "./js/ui.js": "./js/ui.js?v=20261207-0040",
+        "./js/voice.js": "./js/voice.js?v=20261207-0040"
       }
     }
     </script>
-    <script type="module" src="js/main.js?v=20261207-0029"></script>
+    <script type="module" src="js/main.js?v=20261207-0040"></script>
     <!-- build:end -->
   </head>
   <body>
@@ -253,6 +254,9 @@
                 <span id="quad-va" class="quad-va">V – · A –</span>
               </div>
             </div>
+
+            <!-- [D10-2] 세션 요약 · Affective Loop (정서 지도 아래) -->
+            <div class="card score" id="summary-card"></div>
 
             <div class="card hidden-scores-note">
               🙈 점수 숨기기 모드예요. 실시간 수치는 세션 리포트에서 볼 수

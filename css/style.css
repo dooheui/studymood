@@ -602,3 +602,22 @@ body.hide-scores .report .prompt-peek { display: block; }   /* 리포트에서�
   body.studying .footer { display: none; }
   .col-study { height: calc(100vh - 90px); }
 }
+
+/* ═════════════ Phase 10: 세션 요약 카드 (D10-2) ═════════════ */
+#summary-card { display: grid; gap: 10px; }
+#summary-card small { color: var(--muted); font-size: .76rem; }
+.sum-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sum-item { display: grid; padding: 8px 10px; background: #f4f2ed; border-radius: 10px; }
+.sum-item strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.sum-pomo-head { display: flex; justify-content: space-between; align-items: baseline; font-variant-numeric: tabular-nums; font-weight: 700; }
+.sum-track { height: 8px; background: #eeeae3; border-radius: 999px; overflow: hidden; margin-top: 4px; }
+.sum-fill { height: 100%; width: 0; background: var(--primary); transition: width .5s; }
+.emo-stack { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: #eeeae3; margin: 4px 0; }
+.emo-stack span { height: 100%; }
+.emo-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .8rem; }
+.emo-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
+.sum-loop p { margin: 4px 0 0; }
+@media (min-width: 1400px) {
+  .col-sense { grid-template-areas: "cam va" "state va" "emo sum" "note note"; }
+  #summary-card { grid-area: sum; }
+}
