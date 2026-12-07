@@ -169,3 +169,59 @@ export class EmotionPanel {
     for (const [k, el] of Object.entries(this.bs)) el.textContent = (s?.bs?.[k] ?? 0).toFixed(2);
   }
 }
+
+/**
+ * [D9-2] 시계열 감정 변화 추적 (공부 화면용, 교수님 예시 5번)
+ * 세션 시작부터 정서가(V)·각성(A)을 선으로 그린다. 1초에 한 번 갱신하고,
+ * 길어지면 구간 평균으로 줄여 점을 최대 MAX_POINTS개만 그린다 (가볍게).
+ * 자세한 타임라인(이벤트 마커·휴식 음영)은 📊 세션 리포트에 있다.
+ */
+export class LiveTimeline {
+  static MAX_POINTS = 240;
+
+  constructor(canvas) {
+    const Chart = window.Chart;
+    this.chart = new Chart(canvas, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          { label: 'Valence (정서가)', data: [], borderColor: '#3b82c4', backgroundColor: 'rgba(59,130,196,0.12)',
+            fill: 'origin', borderWidth: 2, pointRadius: 0, tension: 0.3, spanGaps: false },
+          { label: 'Arousal (각성)', data: [], borderColor: '#2f9e6b', borderDash: [5, 4],
+            borderWidth: 2, pointRadius: 0, tension: 0.3, spanGaps: false },
+        ],
+      },
+      options: {
+        animation: false,
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { position: 'top', labels: { boxWidth: 14, font: { size: 11 } } } },
+        scales: {
+          x: { ticks: { maxTicksLimit: 8, font: { size: 10 } }, grid: { display: false } },
+          y: { min: -1, max: 1, ticks: { stepSize: 0.5, font: { size: 10 } } },
+        },
+      },
+    });
+  }
+
+  /** @param {Array} history engine.history  @param {number} t0 세션 시작(ms) */
+  update(history, t0) {
+    const rows = history.filter((h) => h.t >= t0);
+    const span = Math.max(1, (rows.at(-1)?.t ?? t0) - t0);
+    const bucket = Math.max(1000, Math.ceil(span / LiveTimeline.MAX_POINTS / 1000) * 1000);   // 최소 1초
+    const n = Math.max(1, Math.ceil(span / bucket));
+    const sums = Array.from({ length: n }, () => ({ v: 0, a: 0, c: 0 }));
+    for (const h of rows) {
+      if (!(h.faceVisible || h.debug)) continue;
+      const i = Math.min(n - 1, Math.floor((h.t - t0) / bucket));
+      sums[i].v += h.valence; sums[i].a += h.arousal; sums[i].c++;
+    }
+    const mmss = (ms) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+    this.chart.data.labels = sums.map((_, i) => mmss(i * bucket));
+    this.chart.data.datasets[0].data = sums.map((x) => (x.c ? x.v / x.c : null));   // 얼굴이 없던 구간은 선을 끊는다
+    this.chart.data.datasets[1].data = sums.map((x) => (x.c ? x.a / x.c : null));
+    this.chart.update('none');
+  }
+}

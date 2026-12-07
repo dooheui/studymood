@@ -12,7 +12,7 @@ import { initSoundToggle } from './voice.js';
 import { APP_NAME, APP_TAGLINE, STATES, EMOTIONS6, CALIBRATION, LEVELS, TIMING, PERSONAL, BUILD } from './config.js';
 import { EmotionEngine } from './emotion.js';
 import { Overlay } from './overlay.js';
-import { VAMap, MetricBars, EmotionPanel } from './charts.js';
+import { VAMap, MetricBars, EmotionPanel, LiveTimeline } from './charts.js';
 import { computeEmotions, EmotionTracker, quadrantText } from './emotion6.js';
 import { ToolsView } from './tools.js';
 import { $, $$, showScreen, toast, initHideScores } from './ui.js';
@@ -46,6 +46,8 @@ let overlay = null;
 let vaMap = null;
 let bars = null;
 let emoPanel = null;                       // [D8-1] 6종 감정 패널
+let liveTl = null;                         // [D9-2] 시계열 감정 변화 추적
+let liveTlAt = 0;
 const emoTracker = new EmotionTracker();   // 우세 감정 글자 깜빡임 방지
 
 // ── Phase 2: API 키 · 자료 · 퀴즈 ─────────────────────────
@@ -214,6 +216,7 @@ async function startStudy() {
     toast('차트 라이브러리를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.', { kind: 'error', timeout: 0 });
   } else {
     vaMap ??= new VAMap($('#va-map'));
+    liveTl ??= new LiveTimeline($('#live-timeline'));
   }
   bars ??= new MetricBars($('#bars'));
   emoPanel ??= new EmotionPanel({ bars: $('#emo6-bars'), bsGrid: $('#bs-grid'), presets: $('#emo-preset-btns'), engine });
@@ -354,6 +357,7 @@ engine.addEventListener('sample', (e) => {
   bars?.update(s);
   vaMap?.update(engine.getTrail(), s);
   emoPanel?.update(emo, s);
+  if (liveTl && Date.now() - liveTlAt >= 1000) { liveTlAt = Date.now(); liveTl.update(engine.history, sessionLog.startedAt); }   // 1초에 한 번
   renderState(s, emo, top);
 });
 
