@@ -8,6 +8,7 @@
 
 - **배포 주소: https://dooheui.github.io/studymood/**
 - 저장소: https://github.com/dooheui/studymood
+- 시연 영상 유튜브 링크: https://youtu.be/kQx3-Nt8piU
 - 설계 결정 기록: [docs/design-notes.md](docs/design-notes.md) — 모든 수치 기준과 그렇게 정한 이유
 
 ---
