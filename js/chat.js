@@ -159,11 +159,21 @@ export class TutorSession {
     const contents = [...past, { role: 'user', parts: [{ text: talk ? message : buildTutorUserTurn(message, chunks) }] }];
 
     const res = await generate('chat', { system, contents, maxOutputTokens: talk ? 1024 : 2048 });
-    const reply = res.text.trim();
+    let reply = res.text.trim();
+    // [D12-2] 푸는 중인 문제의 정답 번호·정답 보기 문장이 답변에 들어가면 코드가 한 번 더 거른다
+    //   (프롬프트 규칙 8만으로는 LLM이 가끔 "보기(4번)를 보세요"처럼 정답을 말한 일이 있었음)
+    const cur = !talk && this.quiz.answering ? this.quiz.current : null;
+    let hintGuarded = false;
+    if (cur) {
+      const g = guardHint(reply, cur.q);
+      reply = g.text;
+      hintGuarded = g.changed;
+      if (g.changed) this.log.add('hint-guard', { removed: g.removed });
+    }
 
     this.history.push({ role: 'user', text: message }, { role: 'model', text: reply });
     const meta = {
-      tone, incongruence: inc, face, text,
+      tone, incongruence: inc, face, text, hintGuarded,
       sources: [...new Set(chunks.map((c) => c.label))], model: res.model, system,
     };
     // 7. 기록 (내용 없이 수치만). 대화하기는 모드·톤·불일치 여부만 남긴다 (D6-4)
@@ -383,6 +393,36 @@ export class TutorView {
 }
 
 /** System Prompt에서 [실시간 학습자 상태] 블록만 꺼내 보여 준다 (시연·보고서용) */
+/**
+ * [D12-2] 힌트 정답 노출 거르기 — 문제를 푸는 중에 AI 답변이 정답 번호나 정답 보기 문장을 말하면
+ * 그 문장을 빼고, 남는 내용이 없으면 일반 힌트로 바꾼다. (오답 보기 번호를 말하는 건 그대로 둔다)
+ * @returns {{ text: string, changed: boolean, removed: number }}
+ */
+export function guardHint(reply, q) {
+  const n = (q?.answerIndex ?? -1) + 1;
+  if (n < 1) return { text: reply, changed: false, removed: 0 };
+  const circled = '①②③④⑤⑥'[n - 1];
+  const answerText = String(q.choices?.[n - 1] ?? '').replace(/\s+/g, ' ').trim();
+  const num = `(?<![0-9])${n}(?![0-9])`;
+  const leakRe = new RegExp([
+    `${num}\\s*번`,                                  // 4번, 4 번
+    `보기\\s*[(\\[]?\\s*${num}`,                       // 보기 4, 보기(4
+    `${num}\\s*\\)`,                                  // 4)
+    `정답\\s*(은|는|이|:|=)?\\s*[(\\[]?\\s*${num}`,          // 정답은 4
+    circled,
+  ].join('|'));
+  const norm = (t) => t.replace(/\s+/g, ' ');
+  const leaks = (t) => leakRe.test(t) || (answerText.length >= 4 && norm(t).includes(answerText));
+  if (!leaks(reply)) return { text: reply, changed: false, removed: 0 };
+  // 문장 단위로 나눠 정답이 들어간 문장만 뺀다 (줄바꿈·마침표·물음표·느낌표 기준)
+  const parts = reply.split(/(?<=[.!?。]|요\.|다\.)\s+|\n+/).filter((x) => x.trim());
+  const kept = parts.filter((x) => !leaks(x));
+  const removed = parts.length - kept.length;
+  const fallback = '정답은 직접 골라 보면 바로 해설해 드릴게요. 문제의 핵심 단어에 밑줄을 긋고, 보기마다 그 단어와 맞는지 하나씩 비교해 보세요.';
+  const text = kept.length && kept.join(' ').length >= 20 ? `${kept.join('\n')}\n\n${fallback}` : fallback;
+  return { text, changed: true, removed };
+}
+
 function extractVars(system) {
   const m = /\[실시간 학습자 상태[^\]]*\]\n([\s\S]*?)\n\n/.exec(system ?? '');
   return m ? m[1] : '';

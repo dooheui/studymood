@@ -18,7 +18,7 @@ import {
   MEDIAPIPE_BUNDLE, MEDIAPIPE_WASM, FACE_MODEL_URL, HAND_MODEL_URL,
   CALIBRATION, SMOOTHING, WEIGHTS, EMO6, FOCUS, DROWSY, DUCHENNE, MOTION_NORM, STATE_RULES, SQUINT, HANDS, PERSONAL,
 } from './config.js';
-import { computeEmotions, EmotionTracker } from './emotion6.js';
+import { EmotionTracker } from './emotion6.js';
 
 // ── blendshape → 특징 ────────────────────────────────────
 // 좌우 쌍은 평균해서 하나의 특징으로 쓴다.
@@ -764,9 +764,10 @@ export class EmotionEngine extends EventTarget {
       // [D11-2] 6종 감정도 엔진에서 계산해 표본에 넣는다 → 화면·퀴즈 휴식 판단·알림이 모두 같은 감정을 본다
       this.emoTracker ??= new EmotionTracker();
       if (snap.faceVisible || snap.debug) {
-        snap.emo6r = computeEmotions(snap);
-        snap.emo6 = this.emoTracker.update(snap.emo6r);
+        snap.emo6r = this.emoTracker.next(snap);      // [D12-1] 평활 확률 (카드·막대·퀴즈·알림 공통)
+        snap.emo6 = snap.emo6r.top;
       } else {
+        this.emoTracker.reset();
         snap.emo6r = null;
         snap.emo6 = null;
       }

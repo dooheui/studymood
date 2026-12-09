@@ -408,7 +408,8 @@ export const EMO6 = {
   FAMILY_BASE: 1.5,       // 가족 감정에 더하는 기본 점수
   FAMILY_GAIN: 4,         //   + 원점에서 멀수록 (반지름 × 이 값)
   TEMPERATURE: 0.9,       // softmax 온도 (낮을수록 우세 감정 확률이 커짐). 원점 근처는 확률이 고르게, 멀수록 뚜렷하게
-  HOLD_SEC: 0.4,          // 우세 감정이 이 시간 유지돼야 글자를 바꿈 (깜빡임 방지)
+  SMOOTH_SEC: 0.3,        // [D12-1] 6종 확률 지수 이동 평균 시간 (글자·막대가 같은 값을 보며 깜빡이지 않게). 예전 HOLD_SEC 0.4 대체
+  QUAD_HYST: 0.03,        // [D12-1] 사분면 경계 히스테리시스: 축에서 이만큼 넘어가야 사분면을 바꾼다
   // AU 근거 가중치 (blendshape Δ, 기준선 대비)
   AU: {
     joy:      { mouthSmile: 4, cheekSquint: 2 },

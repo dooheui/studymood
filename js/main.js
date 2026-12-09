@@ -358,9 +358,9 @@ engine.addEventListener('sample', (e) => {
   const emo = s.emo6r;                         // [D11-2] 엔진이 계산한 6종 감정
   const top = s.emo6 ?? lastTop;
   lastTop = top;
-  s.emoColor = EMOTIONS6[top].color;
+  s.emoColor = emo ? EMOTIONS6[top].color : NO_FACE.color;
   bars?.update(s);
-  vaMap?.update(engine.getTrail(), s);
+  vaMap?.update(engine.getTrail(), emo ? s : null);   // [D12-3] 얼굴이 없으면 현재 점을 지운다 (오래된 값이 남지 않게)
   emoPanel?.update(emo, s);
   if (emo) summary.addSample(top, 1 / SMOOTHING.SAMPLE_HZ);
   if (Date.now() - liveTlAt >= 1000) {   // 1초에 한 번
@@ -371,9 +371,12 @@ engine.addEventListener('sample', (e) => {
   renderState(s, emo, top);
 });
 
+// [D12-3] 얼굴이 보이지 않을 때 감정 카드: 마지막 감정(예: 평온함)을 남기지 않고 '측정 대기'로 표시
+const NO_FACE = { label: '측정 대기', emoji: '👤', color: '#8a94a3' };
+
 function renderState(s, emo, top) {
   // 큰 글자 = 지금 감정 (V–A 지도와 같은 뜻), 작은 줄 = 학습 상태 (퀴즈·알림 판단에 쓰는 상태)
-  const E = EMOTIONS6[top] ?? EMOTIONS6.calm;
+  const E = emo ? (EMOTIONS6[top] ?? EMOTIONS6.calm) : NO_FACE;
   const st = STATES[s.state] ?? STATES.neutral;
   $('#state-emoji').textContent = E.emoji;
   $('#state-label').textContent = E.label;
@@ -388,7 +391,9 @@ function renderState(s, emo, top) {
   badge.style.setProperty('--state-color', E.color);
   // [D8-4] 현재 사분면 상자
   $('#quad-name').textContent = emo ? quadrantText(emo.quadrant) : '–';
-  $('#quad-va').textContent = `V ${s.valence >= 0 ? '+' : ''}${s.valence.toFixed(2)} · A ${s.arousal >= 0 ? '+' : ''}${s.arousal.toFixed(2)}`;
+  $('#quad-va').textContent = emo
+    ? `V ${s.valence >= 0 ? '+' : ''}${s.valence.toFixed(2)} · A ${s.arousal >= 0 ? '+' : ''}${s.arousal.toFixed(2)}`
+    : '얼굴이 보이면 다시 측정해요';
   $('#quad-box').style.setProperty('--c', E.color);
   const smile = $('#state-smile');
   if (overlay) overlay.handColor = s.selfTouch === 'mouth' ? '#ff9f43' : s.selfTouch === 'chin' ? '#ffd166' : '#7fd1ff';
