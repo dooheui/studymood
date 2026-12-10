@@ -169,21 +169,22 @@ export class MaterialStore extends EventTarget {
     this.dispatchEvent(new Event('change'));
   }
 
-  /** 수업 자료 목록 불러오기 */
+  /** 수업 자료 목록 불러오기
+   *  [D12-5] data/lecture(저작권 자료, 로컬 전용) + data/public(교수님 공개용 시험뱅크, 배포판에도 포함)
+   */
   async init() {
-    if (!LECTURE_DATA_PUBLIC && !isLocalHost()) {
-      this.lecture = { available: false, reason: 'deploy', docs: [] };
-    } else {
+    const full = LECTURE_DATA_PUBLIC || isLocalHost();
+    const load = async (dir) => {
       try {
-        const res = await fetch('data/lecture/index.json', { cache: 'no-cache' });
-        if (!res.ok) throw new Error(res.status);
+        const res = await fetch(`data/${dir}/index.json`, { cache: 'no-cache' });
+        if (!res.ok) return [];
         const idx = await res.json();
-        const docs = (idx.documents ?? []).filter((d) => !d.status || d.status === 'ok');
-        this.lecture = { available: docs.length > 0, reason: docs.length ? '' : 'missing', docs };
-      } catch {
-        this.lecture = { available: false, reason: 'missing', docs: [] };
-      }
-    }
+        return (idx.documents ?? []).filter((d) => !d.status || d.status === 'ok').map((d) => ({ ...d, dir }));
+      } catch { return []; }
+    };
+    const docs = [...(full ? await load('lecture') : []), ...(await load('public'))];
+    const reason = docs.length ? (full ? '' : 'deploy-public') : (full ? 'missing' : 'deploy');
+    this.lecture = { available: docs.length > 0, reason, docs };
     if (this.lecture.available) {
       this.mode = 'lecture';
       this.lecture.docs.forEach((d) => this.selected.add(d.id));
@@ -360,7 +361,8 @@ export class MaterialStore extends EventTarget {
   // ── 범위 안의 청크 ──
   async loadLectureDoc(id) {
     if (this.lectureCache.has(id)) return this.lectureCache.get(id);
-    const res = await fetch(`data/lecture/${id}.json`);
+    const dir = this.lecture.docs.find((d) => d.id === id)?.dir ?? 'lecture';
+    const res = await fetch(`data/${dir}/${id}.json`);
     if (!res.ok) throw new Error(`수업 자료 ${id}를 불러오지 못했어요.`);
     const doc = await res.json();
     this.lectureCache.set(id, doc);

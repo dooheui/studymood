@@ -82,7 +82,10 @@ export class SetupView {
 
     // 안내 (배포판: 수업 자료 없음)
     const notice = r.querySelector('.setup-notice');
-    if (!lec.available) {
+    if (lec.reason === 'deploy-public') {
+      notice.hidden = false;
+      notice.innerHTML = '📚 배포판에는 저작권 때문에 수업 자료 중 <strong>공개용 시험뱅크</strong>만 기본으로 들어 있어요. 다른 수업 자료는 <strong>통합 모드</strong>나 <strong>내 파일 모드</strong>에서 PDF를 첨부해 함께 쓸 수 있어요.';
+    } else if (!lec.available) {
       notice.hidden = false;
       notice.innerHTML = lec.reason === 'deploy'
         ? '📚 배포판에는 저작권 때문에 수업 자료가 들어 있지 않아요. <strong>내 파일 모드</strong>에서 수업 자료 PDF를 직접 첨부해 주세요.'
