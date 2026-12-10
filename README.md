@@ -8,7 +8,7 @@
 
 - **배포 주소: https://dooheui.github.io/studymood/**
 - 저장소: https://github.com/dooheui/studymood
-- 시연 영상 유튜브 링크: https://youtu.be/kQx3-Nt8piU
+- 시연 영상 유튜브 링크: https://youtu.be/4L-fqWjHLc0
 - 설계 결정 기록: [docs/design-notes.md](docs/design-notes.md) — 모든 수치 기준과 그렇게 정한 이유
 
 ---
@@ -47,7 +47,7 @@
 3. (선택) **Gemini API 키**를 입력하고 "연결 확인"을 누릅니다.
    - 키는 [Google AI Studio](https://aistudio.google.com/apikey)에서 무료로 받을 수 있습니다.
    - 키는 이 브라우저의 sessionStorage에만 저장됩니다. "이 브라우저에 기억하기"를 체크하면 localStorage에 저장됩니다.
-   - 키가 없어도 표정 인식·정서 지도·휴식 도구는 쓸 수 있습니다. 퀴즈·튜터·AI 회고만 꺼집니다.
+   - 키가 없어도 표정 인식·6가지 감정·정서 지도·호흡 휴식은 쓸 수 있습니다. 퀴즈·대화하기·정서 전환 도구·AI 회고만 키가 필요합니다.
 4. "공부 시작하기" → 카메라 허용 → **5초 동안 편안한 무표정**으로 기준선을 측정합니다. (입술과 눈썹에 힘을 빼 주세요)
 5. 오른쪽 탭에서 공부합니다.
    - 📝 **퀴즈 대화**: 공부 모드를 고릅니다(A 수업 자료 / B 내 파일 / C 둘 다). 배포판에서는 수업 자료 PDF를 직접 첨부해 주세요.
