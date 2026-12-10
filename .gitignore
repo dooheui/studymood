@@ -1,0 +1,31 @@
+# ── 저작권 자료: 절대 커밋 금지 ──
+lecture_file/
+# 수업 자료에서 추출한 텍스트도 저작권 자료이므로 공개하지 않음 (설계 결정 c)
+# 교수님 허락을 받으면 이 줄을 지우고 js/config.js의 LECTURE_DATA_PUBLIC을 true로 바꾼다.
+data/lecture/
+
+# ── 루트의 개인 파일 (원본 유지, 커밋만 제외) ──
+2026_감성컴퓨팅_기말과제_보고서양식_최종본.docx
+기말고사+구현+예시+화면.png
+새 텍스트 문서.txt
+
+# ── Python ──
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# ── 기타 ──
+# Word가 문서를 열어 둘 때 만드는 임시 파일, 개인 녹음 파일
+~$*
+*.m4a
+.DS_Store
+Thumbs.db
+.vscode/
+
+# 실행 로그
+*.log
+
+# 깃허브 웹 업로드용으로 골라 둔 복사본 (중복이므로 커밋 제외)
+github_upload/
