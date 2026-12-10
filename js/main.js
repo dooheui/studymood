@@ -254,6 +254,15 @@ function turnCameraOff() {
   showCamMessage('<p>📷 웹캠이 꺼져 있어요.</p><p class="small">표정 분석과 기록이 멈췄어요. 언제든 다시 켤 수 있어요.</p>');
   bars?.update(null);
   vaMap?.update([], null);
+  // [D12-4] 웹캠을 끄면 감정 카드·6종 확률도 비운다 (마지막 감정이 남아 '켜진 것'처럼 보이지 않게)
+  emoPanel?.update(null, null);
+  renderState({ state: 'neutral', valence: 0, arousal: 0 }, null, null);
+  $('#state-desc').textContent = '웹캠이 꺼져 있어요';
+  $('#learn-state').textContent = '📷 웹캠 꺼짐';
+  $('#learn-desc').textContent = '· 다시 켜면 측정해요';
+  $('#state-badge').textContent = '👤 측정 대기 · 웹캠 꺼짐';
+  $('#quad-name').textContent = '–';
+  $('#quad-va').textContent = '웹캠을 켜면 다시 측정해요';
 }
 
 function updateCamButton() {
